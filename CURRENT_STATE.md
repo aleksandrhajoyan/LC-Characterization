@@ -1,10 +1,24 @@
 # Current State
 
-_Last updated: 2026-11-28 (C18A — C17A topology and SetCamera boundary reconciliation)_
+_Last updated: 2026-12-10 (C20A offline numerical QC and camera evidence reconciliation)_
 
 ## Current objective
 
-**Current milestone: C17A COMPLETE — strictly static/read-only audit.**
+**Current milestone — C20A COMPLETE.** The offline Analyst component reports
+raw digital-number statistics for two-dimensional `uint8` and `uint16`
+images. The read-only NPY CLI records the caller's origin declaration,
+source-record reference when supplied, and SHA-256 of the file bytes used
+for decoding.
+The Measurement Input v1 validator retains its API and CLI. See the
+[NPY analysis usage guide](docs/NPY_ANALYSIS.md).
+
+**Latest static camera milestone — C19A COMPLETE, verdict R2.** The supplied
+C19A finding establishes that `SetCamera` passes a zero initialization flag
+and that the count-mismatch register-write path remains reachable. Hardware
+semantics remain **UNKNOWN**. C19A involved no hardware execution. Further
+register reverse engineering is deprioritized.
+
+**Prior static camera milestone — C17A COMPLETE.**
 Topology verdict: **A. `ONE_LOGICAL_CAMERA_WITH_MASTER_SLAVE_INTERFACES`**.
 Installed vendor evidence establishes the SDK-level model of one logical
 Celera camera associated with multiple USB connections: Master PID `D7F7`
@@ -30,20 +44,19 @@ operability, or Master/Slave mapping. C17A's later static SDK-level topology
 finding is recorded below; it does not establish internal physical topology
 or runtime operability.
 
-**Next technical step — OPEN / PROPOSED:** static analysis of the SetCamera
-initialization/register-control path, especially register `0xF0F00000` and
-the exact predicates controlling conditional writes, before considering any
-runtime SetCamera approval. This future LAB step remains **unapproved** and
-requires separate task authorization. No SetCamera/open/select is authorized.
-This C18A documentation checkpoint authorizes no next implementation step or
-laboratory action. C06A's earlier `BLOCKED_BY_WRAPPER_BEHAVIOR` stop remains
-historical evidence, not the current camera-runtime boundary.
+**REPORTED — Nikita's Codex consultation.** Existing laboratory camera
+adapters and historical camera datasets were reported. Historical camera
+selection failures included error `#119`. Later historical captures
+reportedly completed. The recovery procedure remains **UNKNOWN**. Reuse is a
+**PROPOSED** candidate and requires separate approval. No dataset or source
+code transfer occurred. Voltage-dependent scattering data remain unconfirmed.
 
 Evidence labels used below:
 
 - **VERIFIED:** local checks explicitly identified as such, or completed lab
   checks supplied as verified evidence in the C07, C10A, C12A, C14A, C16A,
-  and C18A tasks. The lab checks were not independently repeated by Codex (ALEX).
+  C18A, and C20A tasks. The C20A task supplied the C19A static finding. Codex
+  (ALEX) did not independently repeat the lab checks.
 - **REPORTED:** researcher/Architect reports without a corresponding verified
   check identified here.
 - **PROPOSED:** design or candidate work, not implementation or approval.
@@ -699,18 +712,26 @@ their historical steps, not the current v0.2 baseline.
 ## Current implementation status
 
 **IMPLEMENTED:** deterministic offline Measurement Input v1 validator, CLI,
-and automated tests (C04A; C07 local working tree was clean on entry).
+and tests (C04A), plus the offline numerical array API, read-only NPY CLI,
+and tests (C20A). C20A verification on CPython 3.12.10 with NumPy 2.5.2 ran
+55 tests. The validator had 34 passes and 2 Windows symlink privilege skips.
+The numerical component had 19 passes and 0 skips. There were 0 failures
+and 0 errors. Generated inputs were synthetic `test_fixture` data.
 
 **NOT IMPLEMENTED:** runtime LLM agents; Local Orchestrator runtime; shared
 knowledge catalogue runtime; reusable Experimental Skills runtime;
-camera/SLM/RIGOL/laser adapters; hardware Safety Gateway enforcement;
-pixel-level scientific analysis; real-data ingestion demonstrated with
-verified LC measurements. The offline validator does not establish lab
-readiness or approved hardware settings.
+camera/SLM/RIGOL/laser adapters in this repository; hardware Safety Gateway
+enforcement. Real-data ingestion and calibrated optical analysis remain
+unverified with LC measurements.
 
 ## Repository
 
-**VERIFIED LOCALLY (C18A; no network access):**
+**VERIFIED LOCALLY (C20A):** branch `main`, HEAD
+`b1a69db3348a73beba3198c72a5c203e56b5440b`, and a clean working tree on entry.
+The C20A offline changes are unstaged and uncommitted. A before-and-after
+SHA-256 check confirmed that `EXPERIMENT_LOG.md` was unchanged.
+
+**Historical local snapshot (C18A):**
 
 - Branch: `main`; HEAD: `67a66c51f5ae0a82b997aa325e9d2e1bc8ae7891`, matching
   the required C18A checkpoint.
@@ -818,14 +839,10 @@ publication status is not independently verified.
 
 - C04A Architect review has passed. C18A verified the clean canonical local
   checkpoint `67a66c51f5ae0a82b997aa325e9d2e1bc8ae7891` on entry. Current remote
-  state was not rechecked in C18A; the C18A documentation changes
-  remain uncommitted/unpublished.
-- **OPEN / PROPOSED:** static analysis of the SetCamera initialization/
-  register-control path, especially register `0xF0F00000` and the exact
-  predicates controlling conditional writes, before considering any runtime
-  SetCamera approval. This future LAB step remains unapproved and requires
-  separate task authorization. C17A completed the SDK-level topology audit;
-  SetCamera/open/select remains **NOT EXECUTED / NOT APPROVED**.
+  state was not rechecked in C18A or C20A.
+- Further SetCamera register reverse engineering is deprioritized after
+  C19A. SetCamera/open/select remains **NOT EXECUTED / NOT APPROVED** for
+  this project's controlled workflow.
 - Any further laboratory inventory or hardware access needs its own bounded
   task authorization; the supplied checks do not grant broader permission.
 - Researcher/Architect review of the
@@ -853,9 +870,10 @@ publication status is not independently verified.
   remains **UNKNOWN**; the shared serial alone is still not a unique node
   discriminator. No runtime operability follows from that static finding.
 - C17A verdict **S3. `SELECTION_HAS_ADDITIONAL_HARDWARE_SIDE_EFFECTS`** places
-  SetCamera at the hardware-action boundary. Register `0xF0F00000` semantics,
-  conditional write values/bits and predicates, current-state branch
-  execution, and complete transitive effects remain **UNKNOWN**.
+  SetCamera at the hardware-action boundary. C19A identifies the reachable
+  count-mismatch write path. Register `0xF0F00000` semantics, effects of
+  written values/bits, current-state branch execution, and complete
+  transitive effects remain **UNKNOWN**.
   SetCamera/open/select remains **NOT EXECUTED / NOT APPROVED**. The
   settings-read safety boundary, acquisition behavior, frame capture, and
   validated camera operating limits remain unresolved; limits are `TBD`.
@@ -875,25 +893,13 @@ publication status is not independently verified.
 - Transmission-matrix planning-test scope and migration of the historical
   contracts/checkpoints remain OPEN.
 
-## Current next technical step — OPEN, not approved
+## Follow-up status — OPEN
 
-**Static analysis of the SetCamera initialization/register-control path,
-especially register `0xF0F00000` and exact predicates controlling the
-conditional writes, before considering any runtime SetCamera approval.**
-This future LAB step remains **OPEN / PROPOSED and unapproved** and needs
-separate task authorization; no such analysis starts in C18A.
-SetCamera(index) must NOT be treated as a selection-only software operation.
-It crosses the hardware-action boundary and requires a separately defined
-procedure and explicit human approval. SetCamera remains **NOT EXECUTED /
-NOT APPROVED**; no runtime approval is granted until its initialization/
-register-write behavior is further bounded and explicit human approval is
-given. No SetCamera/open decision should be based solely on OS node names.
-SetCamera/open/select, property reads, settings reads/writes, acquisition,
-and frame capture remain separate later stages requiring their own review
-and explicit human approval. This documentation task authorizes no LAB step.
+SetCamera crosses the hardware-action boundary. Any project runtime approval
+requires its own defined procedure, bounded effects, review, and explicit
+human approval. Property reads, settings reads/writes, acquisition, and
+frame capture remain separate review stages.
 
-A small offline image-QC/measurement-analysis layer on validated Measurement
-Input v1 bundles remains a **PROPOSED** home-PC development candidate, subject
-to separate task authorization and justified scientific criteria. No next
-implementation step is started by C18A. The December 5 target remains a
-limited demonstration target, not a promise of full autonomy.
+Pixel analysis of validated Measurement Input v1 bundles remains a
+**PROPOSED** candidate. C20A implemented the separate offline NumPy array
+and NPY interfaces and exercised them on synthetic fixtures.

@@ -471,3 +471,40 @@ accesses, acquisitions, frames, or hardware actions. It is not an experiment
 entry; [EXPERIMENT_LOG.md](EXPERIMENT_LOG.md) remains unchanged in C18A.
 C18A records supplied evidence only and authorizes no runtime call, LAB
 access, or hardware action.
+
+## C20A checkpoint — 2026-12-10
+
+### C19A static evidence and priority
+
+**C19A COMPLETE, verdict R2**, from the static findings supplied for C20A.
+`SetCamera` passes a zero initialization flag. The count-mismatch
+register-write path remains reachable. Hardware semantics and whether a
+write would occur on the current hardware remain **UNKNOWN**. C19A involved
+no hardware execution. Further register reverse engineering is deprioritized,
+superseding the next-step priority recorded in C18A-D3. The approval
+boundary for runtime camera selection continues to apply.
+
+### Nikita's Codex consultation
+
+**REPORTED:** The consultation identified existing laboratory camera adapters
+and historical camera datasets. Historical camera selection failures included
+error `#119`. Later historical captures reportedly completed. The recovery
+procedure remains **UNKNOWN**. Reuse is a **PROPOSED** candidate pending
+approval. No dataset or source code transfer occurred. Voltage-dependent
+scattering data remain unconfirmed.
+
+### C20A offline numerical implementation
+
+**IMPLEMENTED:** A Python array API and separate read-only NPY CLI report
+raw digital-number statistics for two-dimensional `uint8` and `uint16`
+images. The CLI preserves the declared data origin and source-record
+reference. A source-record reference is required for `real_measurement`.
+The hash and decoder use the same input bytes. The Measurement Input v1 API,
+CLI, and PNG contract retain their existing behavior.
+
+**VERIFIED:** On CPython 3.12.10 and NumPy 2.5.2, the existing validator
+suite had 34 passes and 2 Windows symlink privilege skips. The new offline
+analysis suite had 19 passes. Combined totals were 53 passes, 0 failures,
+0 errors, and 2 skips. C20A exercised synthetic `test_fixture` images and
+generated a JSON CLI report from one of them. See the
+[NPY analysis usage guide](docs/NPY_ANALYSIS.md).
