@@ -26,6 +26,23 @@ A successful run exits 0 and prints one JSON object to stdout, with
 `data_origin`, `source_record_ref`, `sha256`, and `metrics`. Rejected inputs
 and usage errors exit 2 with a diagnostic on stderr and no report on stdout.
 
+## Fixed-drive session frame QC
+
+With the same PowerShell `PYTHONPATH`, name each local input in report order.
+The example uses two synthetic fixtures in the current directory.
+
+```powershell
+python -B -m photonicsai_analyst.frame_qc_workflow test_fixture --frame fixture_a.npy --frame fixture_b.npy
+```
+
+Supply one session origin. Repeat `--frame PATH [SOURCE_RECORD_REF]` for each
+input, quoting values that contain spaces. For `historical_measurement` and
+`own_measurement`, each path requires its own nonblank reference immediately
+after it. References are recorded verbatim without opening them. The workflow
+prints one JSON report with each frame's SHA-256, zero-code and maximum-code
+fractions, and remaining Analyst metrics. A rejected input sends a diagnostic
+to stderr and leaves stdout empty. Fixture results validate software only.
+
 ## Python API
 
 With the same source path configured, start `python -B` and use the array API
