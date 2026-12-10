@@ -508,3 +508,25 @@ analysis suite had 19 passes. Combined totals were 53 passes, 0 failures,
 0 errors, and 2 skips. C20A exercised synthetic `test_fixture` images and
 generated a JSON CLI report from one of them. See the
 [NPY analysis usage guide](docs/NPY_ANALYSIS.md).
+
+## C25C checkpoint — 2026-12-11
+
+**Standing isolation decision.** Use our own repository and environment,
+installed vendor SDKs, official documentation, and explicitly authorized
+data. Other researchers' repositories, scripts, and environments are outside
+scope. This supersedes historical suggestions to reuse those resources.
+Historical fixed-drive data remain on LAB.
+
+**Offline analysis and camera authorization.** LAB's offline-analysis
+interpreter is separate from the project's isolated Python 3.9 candidate for
+future camera SDK work. Camera operation requires separate authorization
+regardless of either environment's availability. The supplied C23A review
+covered a camera-only procedure and involved zero hardware actions. Runtime
+remains unapproved pending resolution of ownership, bench interlocks,
+operator-approved settings, and failure recovery.
+
+**Evidence boundary.** C21A/C22A and C24B are LAB-reported offline checks on
+four authorized historical fixed-drive Mono8 frames. C25A/B is ALEX-verified
+software behavior using synthetic fixtures. That workflow returns
+`awaiting_human_review`. See the [current handoff](CURRENT_STATE.md#current-objective)
+for the reported endpoint occupancies and fixture test totals.

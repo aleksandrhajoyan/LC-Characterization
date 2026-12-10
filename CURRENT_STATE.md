@@ -1,10 +1,40 @@
 # Current State
 
-_Last updated: 2026-12-10 (C20A offline numerical QC and camera evidence reconciliation)_
+_Last updated: 2026-12-11 (C25C offline orchestration and LAB handoff)_
 
 ## Current objective
 
-**Current milestone — C20A COMPLETE.** The offline Analyst component reports
+**Current milestone — C25A/B, verified on ALEX with synthetic fixtures.**
+The [offline frame QC workflow](docs/OFFLINE_QC_WORKFLOW.md) applies a
+caller-selected frame root and combines supplied Scientist and Experimentalist
+records with computed Analyst output in one packet marked
+`awaiting_human_review`. The C25B suite had 68 passes, two Windows symlink
+privilege skips, zero failures, and zero errors. The workflow runs without
+live hardware or autonomous agents.
+
+**LAB-reported evidence — C21A/C22A and C24B.** LAB staged and analyzed four
+authorized historical fixed-drive Mono8 frames in C21A/C22A. C24B ran at
+`0c5be2ea04b4a11889b6424951a81362cdf5e653`. LAB reported that all four hashes
+and six-decimal means matched C22A. A1/A2 had 27.6424%/27.9001% at code 255.
+B1/B2 had 52.6176%/51.5196% at code zero. These are stored-code occupancies.
+The historical data remain on LAB. The reported work involved no own
+acquisition or voltage sweep.
+
+**Camera readiness — C23A review, as supplied for C25C.** The camera-only
+procedure was reviewed with zero hardware actions. Runtime remains
+unapproved. Ownership, bench interlocks, operator-approved settings, and
+failure recovery remain unresolved. LAB uses an offline-analysis interpreter
+separate from the project's isolated Python 3.9 candidate for future camera
+SDK work. Camera operation requires separate authorization regardless of
+either environment's availability.
+
+**Standing isolation decision.** Use the project repository and environment,
+installed vendor SDKs, official documentation, and explicitly authorized
+data. Other researchers' repositories, scripts, and environments are outside
+scope. This supersedes historical reuse suggestions for those resources.
+See the [C25C decision](DECISIONS.md#c25c-checkpoint--2026-12-11).
+
+**Previous milestone — C20A COMPLETE.** The offline Analyst component reports
 raw digital-number statistics for two-dimensional `uint8` and `uint16`
 images. The read-only NPY CLI records the caller's origin declaration,
 source-record reference when supplied, and SHA-256 of the file bytes used
@@ -47,9 +77,11 @@ or runtime operability.
 **REPORTED — Nikita's Codex consultation.** Existing laboratory camera
 adapters and historical camera datasets were reported. Historical camera
 selection failures included error `#119`. Later historical captures
-reportedly completed. The recovery procedure remains **UNKNOWN**. Reuse is a
-**PROPOSED** candidate and requires separate approval. No dataset or source
-code transfer occurred. Voltage-dependent scattering data remain unconfirmed.
+reportedly completed. The recovery procedure remains **UNKNOWN**. C20A
+recorded reuse as a proposed candidate. The C25C isolation decision above
+supersedes that suggestion for other researchers' resources. At C20A, no
+dataset or source code transfer had occurred and voltage-dependent scattering
+data remained unconfirmed.
 
 Evidence labels used below:
 
@@ -718,17 +750,25 @@ and tests (C20A). C20A verification on CPython 3.12.10 with NumPy 2.5.2 ran
 The numerical component had 19 passes and 0 skips. There were 0 failures
 and 0 errors. Generated inputs were synthetic `test_fixture` data.
 
-**NOT IMPLEMENTED:** runtime LLM agents; Local Orchestrator runtime; shared
-knowledge catalogue runtime; reusable Experimental Skills runtime;
-camera/SLM/RIGOL/laser adapters in this repository; hardware Safety Gateway
-enforcement. Real-data ingestion and calibrated optical analysis remain
-unverified with LC measurements.
+**IMPLEMENTED SINCE C20A:** C24A adds offline session frame QC. C25A/B adds
+the bounded offline Local Orchestrator workflow above. The LAB-reported C24B
+run processed historical NPY frames. Calibrated optical analysis remains
+unverified.
+
+**NOT IMPLEMENTED:** runtime LLM agents, a general-purpose orchestration
+runtime, shared knowledge catalogue, reusable Experimental Skills runtime,
+camera/SLM/RIGOL/laser adapters, and hardware Safety Gateway enforcement.
 
 ## Repository
 
-**VERIFIED LOCALLY (C20A):** branch `main`, HEAD
+**C25C entry, verified on ALEX:** branch `main`, HEAD
+`0c5be2ea04b4a11889b6424951a81362cdf5e653`, with the four C25A/B files
+untracked and an empty index. The C25C checkpoint includes those files and
+this handoff and decision update.
+
+**Historical local snapshot (C20A):** branch `main`, HEAD
 `b1a69db3348a73beba3198c72a5c203e56b5440b`, and a clean working tree on entry.
-The C20A offline changes are unstaged and uncommitted. A before-and-after
+The C20A offline changes were unstaged and uncommitted. A before-and-after
 SHA-256 check confirmed that `EXPERIMENT_LOG.md` was unchanged.
 
 **Historical local snapshot (C18A):**
