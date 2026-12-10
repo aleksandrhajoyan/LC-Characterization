@@ -390,3 +390,84 @@ safe or successful, or that acquisition works. SetCamera/open/select,
 camera SDK property reads, settings reads/writes, acquisition, and frame
 capture remain separately reviewed stages requiring explicit human
 approval. C16A authorizes no camera call, LAB access, or hardware action.
+
+## Operational decisions — 2026-11-28 (C18A C17A topology and SetCamera boundary)
+
+Source: supplied completed C17A static vendor semantics audit, not an audit
+repeated by Codex (ALEX). **C17A COMPLETE**, strictly static/read-only.
+Earlier decisions remain historical records of their checkpoints. C17A
+completes the static SDK semantics task proposed in C16A-D2 and resolves
+the SDK-level topology ambiguity; C15A's finding that the serial alone does
+not uniquely distinguish Master and Slave remains valid.
+
+### C18A-D1 — Record one logical Celera camera with Master/Slave USB connections
+
+**Date:** 2026-11-28. **Status: ACCEPTED implementation-specific static finding.**
+
+**Topology verdict: A. `ONE_LOGICAL_CAMERA_WITH_MASTER_SLAVE_INTERFACES`.**
+Installed vendor evidence establishes the SDK-level model of one logical
+Celera camera associated with multiple USB connections.
+
+Master PID `D7F7` is the logical enumeration anchor accepted by
+`GetCameraList`; Slave PID `EF35` is excluded from the camera-list entry
+set. Both observed Windows nodes have serial suffix `A0805E3B`.
+`SetCamera` traverses the same accepted logical-camera ordering and
+subsequently finds additional same-serial/different-PID USB descriptors,
+attaching matching connections. Thus the Slave connection is associated
+during selection rather than independently listed. This explains two
+present Windows Master/Slave nodes versus one SDK display entry,
+`CELERA C12SX-M s/n A0805E3B`. This describes static selection logic; no
+selection was executed.
+
+`GetActiveInterfaces()` counts connected USB cables to one device, and
+vendor documentation allows multiple USB3 connectors on a device. No public
+Master/Slave-specific selection API was found in the inspected evidence.
+The finding does not establish two independent physical cameras, two
+sensors, internal physical board topology, or exact synchronization
+architecture. Those remain unknown; C17A establishes no runtime operability.
+
+### C18A-D2 — Treat SetCamera(index) as a hardware-action boundary
+
+**Date:** 2026-11-28. **Status: ACCEPTED static safety finding and approval boundary.**
+
+**SetCamera verdict: S3. `SELECTION_HAS_ADDITIONAL_HARDWARE_SIDE_EFFECTS`.**
+For valid nonnegative `SetCamera(index)`, static evidence establishes logical
+index selection in `GetCameraList` ordering, physical USB-device opening,
+creation/storage of an OS device handle/session, device communication, and
+configuration/register reads. Attaching additional same-serial/different-PID
+connections and reaching hardware-register write paths are conditional.
+These are static findings, not actions performed in C17A.
+
+SetCamera(index) must NOT be treated as a selection-only software operation.
+It crosses the hardware-action boundary and requires a separately defined
+procedure and explicit human approval. **SetCamera remains NOT EXECUTED /
+NOT APPROVED.** No runtime SetCamera is approved until its initialization/
+register-write behavior is further bounded and explicit human approval is
+given. No SetCamera/open decision should be based solely on OS node names.
+
+### C18A-D3 — Bound register-control behavior before considering runtime approval
+
+**Date:** 2026-11-28. **Status: ACCEPTED approval boundary; next static task OPEN.**
+
+The **OPEN / PROPOSED** next technical step is static analysis of the
+SetCamera initialization/register-control path, especially register
+`0xF0F00000` and the exact predicates controlling conditional writes, before
+considering runtime SetCamera approval. This future LAB step remains
+unapproved and requires separate task authorization; C18A does not perform it.
+
+Whether the conditional register writes execute in the current hardware
+state, the exact register semantics, and written control values/bits remain
+unknown. Complete SetCamera transitive effects, full transitive acquisition
+side effects, acquisition-buffer lifecycle, worker-thread start boundary,
+and whether synchronization setup is performed there also remain unknown.
+The settings-read safety boundary, acquisition behavior, frame capture, and
+validated camera operating limits remain unresolved; limits are `TBD`.
+Acquisition uses separate APIs and remains a separate later stage; it is
+not synonymous with SetCamera and has not been shown to work.
+
+C17A involved zero `alkusb3` imports, vendor DLL executions, constructors,
+`GetCameraList` runtime calls, `SetCamera` calls, camera opens, settings
+accesses, acquisitions, frames, or hardware actions. It is not an experiment
+entry; [EXPERIMENT_LOG.md](EXPERIMENT_LOG.md) remains unchanged in C18A.
+C18A records supplied evidence only and authorizes no runtime call, LAB
+access, or hardware action.

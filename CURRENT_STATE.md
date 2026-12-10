@@ -1,14 +1,18 @@
 # Current State
 
-_Last updated: 2026-11-28 (C16A — C15A OS-metadata canonical reconciliation)_
+_Last updated: 2026-11-28 (C18A — C17A topology and SetCamera boundary reconciliation)_
 
 ## Current objective
 
-**Current milestone: C15A COMPLETE — C. `AMBIGUOUS_MAPPING`.** Read-only
-Windows/OS metadata inspection found both Master and Slave nodes present
-and started, with `A0805E3B` in both InstanceIds. Serial-based unique
-Master/Slave mapping therefore failed. No `alkusb3` runtime or hardware
-action occurred in C15A.
+**Current milestone: C17A COMPLETE — strictly static/read-only audit.**
+Topology verdict: **A. `ONE_LOGICAL_CAMERA_WITH_MASTER_SLAVE_INTERFACES`**.
+Installed vendor evidence establishes the SDK-level model of one logical
+Celera camera associated with multiple USB connections: Master PID `D7F7`
+anchors the logical entry, with the matching Slave PID `EF35` connection
+associated during selection. SetCamera verdict:
+**S3. `SELECTION_HAS_ADDITIONAL_HARDWARE_SIDE_EFFECTS`**.
+**SetCamera remains NOT EXECUTED / NOT APPROVED.** C17A establishes no runtime
+operability; internal physical/sensor topology remains unknown.
 
 **Previous SDK milestone: C13A PASS** — one explicitly human-approved
 `celera_camera` construction succeeded; one `get_camera_list` call returned
@@ -21,24 +25,25 @@ C08B established that construction and OS device discovery/enumeration are
 coupled on a conditional reachable native path in the inspected implementation.
 The verified fact is: "During the approved C13A invocation, get_camera_list
 returned one entry whose exact display-name string was 'CELERA C12SX-M s/n A0805E3B'."
-Physical-device count, camera operability, and any Master/Slave mapping are
-not established.
+That C13A observation alone did not establish physical-device count, camera
+operability, or Master/Slave mapping. C17A's later static SDK-level topology
+finding is recorded below; it does not establish internal physical topology
+or runtime operability.
 
-**Current next technical question — OPEN:** statically determine from
-installed ALKERIA SDK documentation, headers, examples, and binding/native
-evidence how Celera Master/Slave nodes relate to one logical camera entry
-and how `GetCameraList` / `SetCamera` treat this topology. Static inspection
-is the proposed next step, subject to separate task authorization. No
-SetCamera/open/select is authorized.
-This C16A documentation checkpoint authorizes no next implementation step or
+**Next technical step — OPEN / PROPOSED:** static analysis of the SetCamera
+initialization/register-control path, especially register `0xF0F00000` and
+the exact predicates controlling conditional writes, before considering any
+runtime SetCamera approval. This future LAB step remains **unapproved** and
+requires separate task authorization. No SetCamera/open/select is authorized.
+This C18A documentation checkpoint authorizes no next implementation step or
 laboratory action. C06A's earlier `BLOCKED_BY_WRAPPER_BEHAVIOR` stop remains
 historical evidence, not the current camera-runtime boundary.
 
 Evidence labels used below:
 
 - **VERIFIED:** local checks explicitly identified as such, or completed lab
-  checks supplied as verified evidence in the C07, C10A, C12A, C14A, and C16A
-  tasks. The lab checks were not independently repeated by Codex (ALEX).
+  checks supplied as verified evidence in the C07, C10A, C12A, C14A, C16A,
+  and C18A tasks. The lab checks were not independently repeated by Codex (ALEX).
 - **REPORTED:** researcher/Architect reports without a corresponding verified
   check identified here.
 - **PROPOSED:** design or candidate work, not implementation or approval.
@@ -119,15 +124,18 @@ the workspace identity using the supplied verified laboratory history.
   subsequent verified evidence is recorded below; it does not establish a
   complete laboratory inventory, operating limits, or unrestricted access.
 
-## Laboratory capability validation — C07 baseline and C08A–C15A milestones
+## Laboratory capability validation — C07 baseline and C08A–C17A milestones
 
 All **VERIFIED** laboratory facts in this section come from the completed
-checks supplied in the C07, C10A, C12A, C14A, and C16A tasks, not new home-PC
-runtime or hardware tests. C12A records the supplied C11A audit and C11B runtime report
-without accessing the lab PC or independently repeating either check.
+checks supplied in the C07, C10A, C12A, C14A, C16A, and C18A tasks, not new
+home-PC runtime or hardware tests. C12A records the supplied C11A audit and
+C11B runtime report without accessing the lab PC or independently repeating
+either check.
 C14A records the supplied C13A runtime report on the same basis.
 C16A records the supplied C15A read-only OS-metadata inspection on the same
 basis; no LAB access or new device inspection occurred in C16A.
+C18A records the supplied C17A static vendor semantics audit; no LAB access,
+new vendor audit, SDK runtime, or hardware action occurred in C18A.
 
 ### VERIFIED — Windows device evidence
 
@@ -364,6 +372,9 @@ recorded in the single C13A entry in [EXPERIMENT_LOG.md](EXPERIMENT_LOG.md).
 
 ### VERIFIED — C15A COMPLETE: read-only Windows device-metadata reconciliation
 
+This section preserves C15A's OS-only findings and unknowns at that
+checkpoint. C17A below supplies the later static SDK-level topology resolution.
+
 **Verdict: C. `AMBIGUOUS_MAPPING`.** The supplied C15A inspection reports
 both nodes as currently present and started. These are OS metadata facts
 at that inspection, not a fresh check by Codex (ALEX) or a camera-operability
@@ -424,36 +435,103 @@ hardware actions; files modified on LAB; environment changes; Git operations
 on LAB. C15A was OS metadata inspection, with no hardware action or optical
 measurement; it is not a physical experiment entry.
 
+### VERIFIED — C17A COMPLETE: static SDK topology and SetCamera boundary
+
+**Topology verdict: A. `ONE_LOGICAL_CAMERA_WITH_MASTER_SLAVE_INTERFACES`.**
+Installed vendor evidence establishes the SDK-level model of one logical
+Celera camera associated with multiple USB connections.
+
+The supplied static native evidence establishes the following:
+
+- `GetCameraList` filtering accepts Master PID `D7F7` as the selectable
+  logical-camera entry and excludes Slave PID `EF35` from the entry set.
+  Both observed Windows nodes have serial suffix `A0805E3B`.
+- `SetCamera` selection traverses the same accepted logical-camera ordering.
+- Selection subsequently finds additional USB descriptors with the same
+  serial and differing PID and attaches matching connections.
+
+This explains the two present Windows Master/Slave USB nodes versus the one
+SDK display entry, `CELERA C12SX-M s/n A0805E3B`: the logical entry is anchored
+by Master, with the Slave connection associated during selection rather
+than independently listed. This is a static description of selection logic;
+no selection was executed. C15A's serial-only ambiguity remains valid:
+`A0805E3B` by itself cannot distinguish the nodes. C17A resolves the SDK-level
+topology unknowns recorded at the C13A/C15A checkpoints through vendor
+evidence, not through a unique serial match.
+
+**Documented multi-interface model:** `GetActiveInterfaces()` counts
+connected USB cables to one device; vendor documentation allows a device
+to have multiple USB3 connectors. No public Master/Slave-specific selection
+API was found in the inspected evidence. Acquisition uses separate APIs
+and is not synonymous with `SetCamera`.
+
+This does not prove two independent physical cameras, two sensors, internal
+physical board topology, or an exact synchronization architecture. Those
+remain **UNKNOWN**. No runtime operability is established by C17A.
+
+**SetCamera verdict: S3. `SELECTION_HAS_ADDITIONAL_HARDWARE_SIDE_EFFECTS`.**
+For valid nonnegative `SetCamera(index)`, static evidence establishes the
+following path behavior; this table does not record runtime execution:
+
+| Classification | Statically established behavior |
+| --- | --- |
+| YES | Selects a logical camera index in `GetCameraList` ordering. |
+| YES | Opens a physical USB device and creates/stores an OS device handle/session. |
+| YES | Communicates with the device and reads configuration/registers. |
+| CONDITIONAL | Attaches additional same-serial/different-PID USB connections. |
+| CONDITIONAL | Reaches hardware-register write paths. |
+
+Whether those conditional writes would execute in the current hardware
+state remains **UNKNOWN**. The exact meanings of register `0xF0F00000` and
+the written control values/bits are **UNKNOWN**. Complete acquisition-buffer
+lifecycle, worker-thread start boundary, whether synchronization setup is
+performed there, and full transitive acquisition side effects also remain
+**UNKNOWN**.
+
+**SetCamera(index) must NOT be treated as a selection-only software operation.
+It crosses the hardware-action boundary and requires a separately defined
+procedure and explicit human approval.** SetCamera remains **NOT EXECUTED /
+NOT APPROVED**. Its initialization/register-write behavior must be further
+bounded before considering runtime approval. Acquisition remains a separate
+later stage.
+
+C17A was strictly static/read-only: `alkusb3` imports, vendor DLL execution,
+constructors, `GetCameraList` runtime calls, `SetCamera` calls, camera opens,
+settings access, acquisition, frames, and hardware actions were **0** each.
+It is not an experiment entry.
+
 ### UNKNOWN / NOT TESTED — remaining camera and hardware boundary
 
-- Relationship between the one logical SDK entry and the two Windows
-  Master/Slave nodes. `A0805E3B` occurs in both InstanceIds and cannot
-  uniquely distinguish them; physical camera identity/count remain unknown.
-- Installed SDK semantics for the Master/Slave topology and its treatment
-  by `GetCameraList` / `SetCamera`.
-- Reason the SDK list count is `1` while two Windows Celera device entries
-  were previously observed.
-- SetCamera / explicit open/select.
-- Property reads, including serial/model/device properties.
-- Settings reads.
-- Settings writes.
-- Acquisition.
+- Exact internal physical/sensor/board topology and synchronization architecture.
+- Semantics of register `0xF0F00000` and meanings of conditional write values/bits.
+- Exact predicates controlling the conditional writes and whether those
+  branches execute on current hardware.
+- Complete SetCamera transitive effects, including full acquisition side
+  effects, acquisition-buffer lifecycle, worker-thread start boundary, and
+  whether synchronization setup occurs there.
+- Runtime SetCamera / explicit open/select: **NOT EXECUTED / NOT APPROVED**.
+- Camera SDK property reads, including serial/model/device properties.
+- Settings-read safety boundary; settings reads and writes remain untested.
+- Acquisition behavior.
 - Frame capture.
 - Hotplug/list behavior and complete internal `GetCameraList` discovery behavior.
 - Complete native destruction side effects.
 - Validated hardware operating limits, including camera limits (remain `TBD`).
 
-Exact physical USB activity and camera device-handle creation also remain
-unverified. Construction/list-call success, display-name observation, and
-normal process exit do not resolve these unknowns; the static reachable
-discovery path is not a runtime USB trace.
+Exact physical USB activity and camera device-handle creation during the
+earlier constructor/list invocations remain unverified. C17A's static
+finding that SetCamera opens USB devices and creates/stores a handle/session
+does not establish any runtime execution of that path. Construction/list-call
+success, display-name observation, and normal process exit do not resolve
+these runtime unknowns; static evidence is not a runtime USB trace.
 
 Still not authorized/performed through this project: SLM pattern write,
 RIGOL/VISA command, COM1 laser command, or laser state change.
 [EXPERIMENT_LOG.md](EXPERIMENT_LOG.md) now contains three runtime-action entries
 (C09A-R2, C11B, and C13A) and no measurement; software/OS inventory, metadata
-inspection (including C15A), static audits, and blocked pre-flight checks
-are not backfilled as physical experiments. The log is unchanged in C16A.
+inspection (including C15A), static audits (including C17A), and blocked
+pre-flight checks are not backfilled as physical experiments. The log is
+unchanged in C18A.
 
 ## Completed offline component — C04A
 
@@ -632,7 +710,20 @@ readiness or approved hardware settings.
 
 ## Repository
 
-**VERIFIED LOCALLY (C16A; no network access):**
+**VERIFIED LOCALLY (C18A; no network access):**
+
+- Branch: `main`; HEAD: `67a66c51f5ae0a82b997aa325e9d2e1bc8ae7891`, matching
+  the required C18A checkpoint.
+- Working tree clean on entry: `git status --short` and `git diff --stat`
+  produced no output; no staged changes.
+- C18A changes only `CURRENT_STATE.md` and `DECISIONS.md`.
+  `EXPERIMENT_LOG.md` remains unchanged; C17A was static inspection only.
+  These documentation changes remain uncommitted. No staging, commit, push,
+  fetch, pull, remote contact, LAB access, RustDesk, camera SDK runtime, or
+  hardware action in C18A.
+- Current remote contents and synchronization were not rechecked in C18A.
+
+**Historical local snapshot (C16A; superseded by the C18A check above):**
 
 - Branch: `main`; HEAD: `a844d16a9161d05d84f275519b261ad9828f60f6`, matching
   the required C16A checkpoint.
@@ -725,17 +816,16 @@ publication status is not independently verified.
 
 ## Pending
 
-- C04A Architect review has passed. C16A verified the clean canonical local
-  checkpoint `a844d16a9161d05d84f275519b261ad9828f60f6` on entry. Current remote
-  state was not rechecked in C16A; the C16A documentation changes
+- C04A Architect review has passed. C18A verified the clean canonical local
+  checkpoint `67a66c51f5ae0a82b997aa325e9d2e1bc8ae7891` on entry. Current remote
+  state was not rechecked in C18A; the C18A documentation changes
   remain uncommitted/unpublished.
-- **OPEN / PROPOSED:** statically determine from installed ALKERIA SDK
-  documentation, headers, examples, and binding/native evidence how Celera
-  Master/Slave nodes relate to one logical camera entry and how
-  `GetCameraList` / `SetCamera` treat this topology. C15A completed the
-  OS-metadata reconciliation with ambiguous mapping; the proposed static
-  inspection requires separate task authorization. SetCamera/open/select
-  remains unapproved.
+- **OPEN / PROPOSED:** static analysis of the SetCamera initialization/
+  register-control path, especially register `0xF0F00000` and the exact
+  predicates controlling conditional writes, before considering any runtime
+  SetCamera approval. This future LAB step remains unapproved and requires
+  separate task authorization. C17A completed the SDK-level topology audit;
+  SetCamera/open/select remains **NOT EXECUTED / NOT APPROVED**.
 - Any further laboratory inventory or hardware access needs its own bounded
   task authorization; the supplied checks do not grant broader permission.
 - Researcher/Architect review of the
@@ -757,12 +847,18 @@ publication status is not independently verified.
   permission. C09A-R2 construction, C11B's success/type/length observation,
   and C13A's display-name observation were narrowly approved and completed;
   further camera escalation requires separate review and human approval.
-- C15A found `A0805E3B` in both Master and Slave InstanceIds; it must not be
-  used as a unique discriminator. The relationship of one logical SDK entry
-  to two present, started Windows nodes, the reason for the SDK count, and
-  physical camera count remain **UNKNOWN**. SetCamera/open/select, camera
-  SDK property reads, settings reads/writes, acquisition, and frame capture
-  remain **NOT TESTED**. OS metadata reads do not test SDK property access.
+- C17A resolved the SDK-level model as one logical camera anchored by Master
+  PID `D7F7` and associated with matching Slave PID `EF35`, explaining the
+  one SDK entry and two Windows nodes. Internal physical/sensor topology
+  remains **UNKNOWN**; the shared serial alone is still not a unique node
+  discriminator. No runtime operability follows from that static finding.
+- C17A verdict **S3. `SELECTION_HAS_ADDITIONAL_HARDWARE_SIDE_EFFECTS`** places
+  SetCamera at the hardware-action boundary. Register `0xF0F00000` semantics,
+  conditional write values/bits and predicates, current-state branch
+  execution, and complete transitive effects remain **UNKNOWN**.
+  SetCamera/open/select remains **NOT EXECUTED / NOT APPROVED**. The
+  settings-read safety boundary, acquisition behavior, frame capture, and
+  validated camera operating limits remain unresolved; limits are `TBD`.
 - Whether the laser has (or should have) any software interface is unknown.
 - The Chief Orchestrator interface is unknown.
 - C02B provides source/example interface evidence only. The supplied later
@@ -779,15 +875,19 @@ publication status is not independently verified.
 - Transmission-matrix planning-test scope and migration of the historical
   contracts/checkpoints remain OPEN.
 
-## Current next technical question — OPEN, not approved
+## Current next technical step — OPEN, not approved
 
-**Statically determine from installed ALKERIA SDK documentation, headers,
-examples, and binding/native evidence how Celera Master/Slave nodes relate
-to one logical camera entry and how `GetCameraList` / `SetCamera` treat this
-topology.** C15A's read-only OS-metadata inspection is complete, with verdict
-**C. `AMBIGUOUS_MAPPING`**. Further vendor SDK semantics inspection is
-**PROPOSED** and needs a separately bounded task; no such inspection starts
-in C16A. No SetCamera/open decision should be based solely on OS node names.
+**Static analysis of the SetCamera initialization/register-control path,
+especially register `0xF0F00000` and exact predicates controlling the
+conditional writes, before considering any runtime SetCamera approval.**
+This future LAB step remains **OPEN / PROPOSED and unapproved** and needs
+separate task authorization; no such analysis starts in C18A.
+SetCamera(index) must NOT be treated as a selection-only software operation.
+It crosses the hardware-action boundary and requires a separately defined
+procedure and explicit human approval. SetCamera remains **NOT EXECUTED /
+NOT APPROVED**; no runtime approval is granted until its initialization/
+register-write behavior is further bounded and explicit human approval is
+given. No SetCamera/open decision should be based solely on OS node names.
 SetCamera/open/select, property reads, settings reads/writes, acquisition,
 and frame capture remain separate later stages requiring their own review
 and explicit human approval. This documentation task authorizes no LAB step.
@@ -795,5 +895,5 @@ and explicit human approval. This documentation task authorizes no LAB step.
 A small offline image-QC/measurement-analysis layer on validated Measurement
 Input v1 bundles remains a **PROPOSED** home-PC development candidate, subject
 to separate task authorization and justified scientific criteria. No next
-implementation step is started by C16A. The December 5 target remains a
+implementation step is started by C18A. The December 5 target remains a
 limited demonstration target, not a promise of full autonomy.
