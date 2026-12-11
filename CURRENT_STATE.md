@@ -1,8 +1,26 @@
 # Current State
 
-_Last updated: 2026-12-11 (C26C offline ROI and scientific handoff)_
+_Last updated: 2026-12-11 (C27C exposure comparison and shutter-unit finding)_
 
 ## Current objective
+
+**LAB-REPORTED — C27A shutter units.** LAB's review of installed vendor
+sources found that `camera.shutter` forwards raw counts. Requested duration
+equals the raw count multiplied by the applicable factor, in the reported
+unit. The factor and unit for our camera and mode remain unknown. Carry
+Nikita's reported 2000–15000 range forward as raw values. C27A involved
+zero hardware calls and zero file modifications.
+
+**VERIFIED ON ALEX WITH FIXTURES — C27B.** The
+[offline exposure comparison CLI](docs/EXPOSURE_REVIEW.md) joins a C26 ROI
+packet to operator records by source reference and SHA-256. It reports
+`shutter_raw` and retains ties around the mentor's approximate 5% maximum-code
+occupancy target. The suite had 85 passes, two existing Windows symlink
+privilege skips, zero failures, and zero errors.
+
+**OPEN — acquisition evidence.** Own acquisition, optical registration of
+the ROI, and a measured exposure series remain open. The historical A/B
+results are full-frame fixed-drive QC.
 
 **VERIFIED ON ALEX WITH FIXTURES — C26A/B.** Offline frame QC supports an
 optional ROI for a single frame or one shared ROI for an orchestrated session.
@@ -20,11 +38,11 @@ on alternating columns with byte wraparound. He described approximately 5% of
 Mono8 pixels at code 255 as a practical tuning target and prioritizes shutter
 adjustment over laser power.
 
-**OPEN — our acquisition.** Exact ROI coordinates and optical registration
-remain unresolved. Nikita reported shutter values of 2000–15000 and described
-them as milliseconds. The installed interface's conversion from shutter
-integers to time remains unresolved. Ownership, interlocks, allowed settings,
-and recovery must be resolved before separately authorized live operation.
+**OPEN — preparation for live operation.** Exact ROI coordinates remain
+unresolved. Ownership, interlocks, allowed settings, and recovery must be
+resolved before separately authorized live operation. The C26C mentor
+handoff described the shutter values as milliseconds. See the C27A
+shutter-unit finding above for the current interpretation.
 
 **Previous milestone — C25A/B, verified on ALEX with synthetic fixtures.**
 The [offline frame QC workflow](docs/OFFLINE_QC_WORKFLOW.md) applies a
