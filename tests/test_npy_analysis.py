@@ -197,9 +197,67 @@ class NpyAnalysisTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stderr, "")
         report = json.loads(result.stdout)
+        self.assertEqual(set(report), {"data_origin", "source_record_ref", "sha256", "metrics"})
         self.assertIsNone(report["source_record_ref"])
         self.assertEqual(report, self.analyze_fixture())
         self.assertEqual(self.path.read_bytes(), original)
+
+    def test_cli_roi_reports_full_frame_and_region_endpoint_fractions(self):
+        image = np.full((4, 6), 10, dtype=np.uint8)
+        image[0, 0] = image[1, 2] = 0
+        image[1, 3] = image[2, 4] = image[3, 5] = 255
+        np.save(self.path, image, allow_pickle=False)
+        original = self.path.read_bytes()
+        result = self.run_cli("--data-origin", "test_fixture", "--roi", "2", "1", "3", "2")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stderr, "")
+        report = json.loads(result.stdout)
+        self.assertEqual(report, self.analyze_fixture(roi=(2, 1, 3, 2)))
+        roi = report.pop("roi")
+        self.assertEqual(report, self.analyze_fixture())
+        self.assertEqual((roi["x"], roi["y"]), (2, 1))
+        self.assertEqual((roi["metrics"]["width_px"], roi["metrics"]["height_px"]), (3, 2))
+        for metrics, count, zero, maximum in (
+            (report["metrics"], 24, 2 / 24, 3 / 24),
+            (roi["metrics"], 6, 1 / 6, 2 / 6),
+        ):
+            self.assertEqual(metrics["pixel_count"], count)
+            self.assertAlmostEqual(metrics["zero_code_fraction"], zero)
+            self.assertAlmostEqual(metrics["maximum_code_fraction"], maximum)
+        self.assertEqual(self.path.read_bytes(), original)
+
+    def test_roi_can_end_at_both_image_edges(self):
+        self.write_fixture()
+        report = self.analyze_fixture(roi=(1, 1, 1, 1))
+        self.assertEqual(report["roi"]["metrics"]["pixel_count"], 1)
+        self.assertEqual(report["roi"]["metrics"]["maximum_code_fraction"], 1.0)
+
+    def test_api_rejects_invalid_roi_coordinates(self):
+        self.write_fixture()
+        cases = (
+            ((0, 0, 1), "four integers"),
+            ((0, 0, 1.0, 1), "four integers"),
+            ((True, 0, 1, 1), "four integers"),
+            ((0, -1, 1, 1), "nonnegative"),
+            ((0, 0, 0, 1), "positive"),
+            ((0, 0, 1, -1), "positive"),
+            ((0, 1, 1, 2), "extends beyond"),
+        )
+        for roi, message in cases:
+            with self.subTest(roi=roi), self.assertRaisesRegex(ValueError, message):
+                self.analyze_fixture(roi=roi)
+
+    def test_cli_rejects_invalid_roi_without_a_report(self):
+        self.write_fixture()
+        for roi, message in (
+            (("1", "0", "2", "1"), "extends beyond the saved frame"),
+            (("0.5", "0", "1", "1"), "invalid int value"),
+        ):
+            with self.subTest(roi=roi):
+                result = self.run_cli("--data-origin", "test_fixture", "--roi", *roi)
+                self.assertEqual(result.returncode, 2)
+                self.assertEqual(result.stdout, "")
+                self.assertIn(message, result.stderr)
 
     def test_cli_rejects_missing_origin_and_source_reference(self):
         self.write_fixture()

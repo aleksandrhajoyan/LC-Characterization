@@ -76,9 +76,13 @@ def _read_npy_bytes(path: Path) -> bytes:
 
 
 def analyze_npy(
-    path: str | Path, *, data_origin: str, source_record_ref: str | None = None
+    path: str | Path,
+    *,
+    data_origin: str,
+    source_record_ref: str | None = None,
+    roi: tuple[int, int, int, int] | list[int] | None = None,
 ) -> dict:
-    """Analyze one trusted local .npy file and record its declared provenance."""
+    """Analyze one local .npy frame and an optional (x, y, width, height) ROI."""
     if not isinstance(data_origin, str) or data_origin not in _DATA_ORIGINS:
         raise ValueError("data_origin must be test_fixture or real_measurement.")
     if source_record_ref is not None and (
@@ -100,12 +104,30 @@ def analyze_npy(
             raise ValueError("Unexpected bytes after the .npy array.")
 
     metrics = analyze_array(image)
-    return {
+    report = {
         "data_origin": data_origin,
         "source_record_ref": source_record_ref,
         "sha256": hashlib.sha256(data).hexdigest(),
         "metrics": metrics,
     }
+    if roi is not None:
+        if not isinstance(roi, (tuple, list)) or len(roi) != 4 or any(
+            isinstance(value, bool) or not isinstance(value, (int, np.integer))
+            for value in roi
+        ):
+            raise ValueError("ROI must contain four integers: X Y WIDTH HEIGHT.")
+        x, y, width, height = map(int, roi)
+        if x < 0 or y < 0 or width <= 0 or height <= 0:
+            raise ValueError("ROI origins must be nonnegative and sizes must be positive.")
+        rows, columns = image.shape
+        if x + width > columns or y + height > rows:
+            raise ValueError(f"ROI extends beyond the saved frame ({columns} columns, {rows} rows).")
+        report["roi"] = {
+            "x": x,
+            "y": y,
+            "metrics": analyze_array(image[y:y + height, x:x + width]),
+        }
+    return report
 
 
 def main() -> int:
@@ -115,10 +137,15 @@ def main() -> int:
     parser.add_argument("path", type=Path, help="explicit path to a local .npy file")
     parser.add_argument("--data-origin", required=True, choices=_DATA_ORIGINS)
     parser.add_argument("--source-record-ref", help="required for real_measurement")
+    parser.add_argument(
+        "--roi", nargs=4, type=int, metavar=("X", "Y", "WIDTH", "HEIGHT"),
+        help="optional rectangle in zero-based saved-frame coordinates",
+    )
     args = parser.parse_args()
     try:
         report = analyze_npy(
-            args.path, data_origin=args.data_origin, source_record_ref=args.source_record_ref
+            args.path, data_origin=args.data_origin, source_record_ref=args.source_record_ref,
+            roi=args.roi,
         )
     except (ValueError, OSError) as exc:
         parser.error(str(exc))

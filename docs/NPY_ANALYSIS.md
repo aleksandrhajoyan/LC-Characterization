@@ -26,6 +26,28 @@ A successful run exits 0 and prints one JSON object to stdout, with
 `data_origin`, `source_record_ref`, `sha256`, and `metrics`. Rejected inputs
 and usage errors exit 2 with a diagnostic on stderr and no report on stdout.
 
+### Optional region of interest
+
+For the single-frame CLI, supply a rectangle in the saved frame:
+
+```powershell
+python -B -m photonicsai_analyst.npy_analysis 'C:\path\to\test_fixture.npy' --data-origin test_fixture --roi 2 1 3 2
+```
+
+The four integers are `X Y WIDTH HEIGHT`. X counts columns and Y counts
+rows from zero. The rectangle selects `[y:y+height, x:x+width]`. Origins
+must be nonnegative, sizes must be positive, and a rectangle may end
+exactly at the right or bottom edge. The operator supplies these coordinates
+in the saved array. The analysis makes no inference about the SLM footprint,
+sensor offset, or a pass/fail threshold.
+
+With an ROI, the report adds `roi.x`, `roi.y`, and `roi.metrics`. Its
+`width_px`, `height_px`, and `pixel_count` describe the selected rectangle.
+Full-frame results stay in `metrics`. Each set of endpoint fractions uses
+its own `pixel_count` as the denominator. The hash identifies the original
+NPY bytes. Both sets of metrics use one decode, and no cropped file is
+written. Without an ROI, the report has its original fields.
+
 ## Fixed-drive session frame QC
 
 With the same PowerShell `PYTHONPATH`, name each local input in report order.
@@ -65,6 +87,8 @@ channel dimension are rejected. The array API reports metrics only. It does
 not modify the array or attach a provenance declaration. `analyze_npy`
 requires a declaration and returns the same report as the CLI. The API uses
 `ValueError` for input rejections and can raise `OSError` on filesystem errors.
+Pass `roi=(x, y, width, height)` to `analyze_npy` to include the optional
+region report.
 
 Metrics include image dimensions, pixel count, stored dtype bit depth,
 minimum, maximum, mean, population standard deviation (`ddof=0`), and the

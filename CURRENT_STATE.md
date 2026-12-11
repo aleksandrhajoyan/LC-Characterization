@@ -1,10 +1,32 @@
 # Current State
 
-_Last updated: 2026-12-11 (C25C offline orchestration and LAB handoff)_
+_Last updated: 2026-12-11 (C26C offline ROI and scientific handoff)_
 
 ## Current objective
 
-**Current milestone — C25A/B, verified on ALEX with synthetic fixtures.**
+**VERIFIED ON ALEX WITH FIXTURES — C26A/B.** Offline frame QC supports an
+optional ROI for a single frame or one shared ROI for an orchestrated session.
+Coordinates refer to each saved array. Reports preserve provenance and original
+file hashes, and show distinct full-frame and ROI pixel counts as the
+denominators for endpoint fractions. A later frame failure yields no partial
+review packet. The C26B suite had 77 passes and two existing Windows symlink
+privilege skips. The historical LAB percentages below are full-frame results.
+
+**MENTOR-REPORTED — optical setup and tuning practice.** Nikita reported that
+the setup uses the first diffraction order. In the transparent condition, the
+selected camera field should contain the whole image of the active SLM area.
+He commonly uses a 4 × 4 pattern of 16 random values and confirmed adding 128
+on alternating columns with byte wraparound. He described approximately 5% of
+Mono8 pixels at code 255 as a practical tuning target and prioritizes shutter
+adjustment over laser power.
+
+**OPEN — our acquisition.** Exact ROI coordinates and optical registration
+remain unresolved. Nikita reported shutter values of 2000–15000 and described
+them as milliseconds. The installed interface's conversion from shutter
+integers to time remains unresolved. Ownership, interlocks, allowed settings,
+and recovery must be resolved before separately authorized live operation.
+
+**Previous milestone — C25A/B, verified on ALEX with synthetic fixtures.**
 The [offline frame QC workflow](docs/OFFLINE_QC_WORKFLOW.md) applies a
 caller-selected frame root and combines supplied Scientist and Experimentalist
 records with computed Analyst output in one packet marked

@@ -77,3 +77,12 @@ class FrameQCWorkflowTests(unittest.TestCase):
         self.assertEqual(run.stdout, b"")
         self.assertIn(b"fixture_b.npy", run.stderr)
         self.assertIn(b"signature", run.stderr)
+
+    def test_duplicate_roi_rejects_whole_session(self):
+        run = self.cli(
+            "test_fixture", "--frame", self.first, "--roi", "0", "0", "1", "1",
+            "--frame", self.second, "--roi", "0", "1", "2", "1",
+        )
+        self.assertEqual(run.returncode, 2)
+        self.assertEqual(run.stdout, b"")
+        self.assertIn(b"--roi may be specified only once per session", run.stderr)

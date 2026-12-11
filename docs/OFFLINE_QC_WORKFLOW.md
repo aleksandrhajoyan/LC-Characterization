@@ -60,6 +60,46 @@ before the Analyst starts. Use trusted local directories that stay stable
 through validation and analysis, since another process could otherwise
 replace a path component between checks.
 
+### Optional session region of interest
+
+Add one top-level `"roi": {"x": 2, "y": 1, "width": 3, "height": 2}` to the
+request to analyze the same rectangle in each frame. X counts columns and Y
+counts rows from zero in each saved array. Use all four integer fields, with
+nonnegative origins and positive dimensions. Per-frame ROI fields are
+rejected. A rectangle outside any saved frame rejects the entire session.
+A shared rectangle alone does not verify optical alignment across acquisitions.
+
+Continue the dataset example with two larger synthetic fixtures and a separate
+ROI request file:
+
+```powershell
+@'
+from pathlib import Path
+import sys
+import numpy as np
+
+root = Path(sys.argv[1])
+a = np.full((4, 6), 10, dtype=np.uint8)
+a[0, 0] = a[1, 2] = 0
+a[1, 3] = a[2, 4] = a[3, 5] = 255
+b = np.array([[255, 0, 10, 10, 10],
+              [10, 10, 0, 10, 255],
+              [10, 10, 255, 0, 10]], dtype=np.uint8)
+np.save(root / "fixture_a.npy", a, allow_pickle=False)
+np.save(root / "fixture_b.npy", b, allow_pickle=False)
+'@ | python -B - $qcDataRoot
+$qcRoiRequest = $qcRequest | ConvertFrom-Json
+$qcRoiRequest | Add-Member -NotePropertyName roi -NotePropertyValue @{x=2; y=1; width=3; height=2}
+$qcRoiRequestPath = Join-Path $qcFixtureDir 'request_roi.json'
+[IO.File]::WriteAllText($qcRoiRequestPath, ($qcRoiRequest | ConvertTo-Json -Depth 6))
+python -B -m photonicsai_orchestrator.offline_qc $qcRoiRequestPath --data-root $qcDataRoot
+```
+
+Within `computed_output.analyst_report.frames`, each frame has full-frame
+`metrics` and, when requested, `roi.x`, `roi.y` and `roi.metrics`. Each set
+of endpoint fractions uses the `pixel_count` in its own metrics. To call the
+Analyst session CLI directly, supply `--roi X Y WIDTH HEIGHT` once.
+
 ### References and review
 
 Both `historical_measurement` and
@@ -67,7 +107,8 @@ Both `historical_measurement` and
 For `test_fixture` the field may be omitted. Supply references without a
 leading hyphen or NUL so they can be passed as values to the Analyst CLI.
 `known_limitations` is a list of nonblank strings and can be empty.
-Every other field in the example is required. Unknown fields are rejected.
+The other fields in the first request example are required. Unknown fields
+are rejected.
 
 The packet carries the original role text under `supplied_input` and the
 complete [frame-QC report](NPY_ANALYSIS.md#fixed-drive-session-frame-qc) under

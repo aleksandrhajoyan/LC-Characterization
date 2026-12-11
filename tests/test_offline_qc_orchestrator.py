@@ -14,6 +14,7 @@ from unittest.mock import patch
 
 import numpy as np
 
+from photonicsai_analyst.npy_analysis import analyze_npy
 from photonicsai_orchestrator import offline_qc
 
 
@@ -71,6 +72,30 @@ class OfflineQCOrchestratorTests(unittest.TestCase):
             "computed_output": {"analyst_report": json.loads(direct.stdout)},
         })
 
+    def test_session_roi_matches_single_frame_analysis_for_ordered_dataset_frames(self):
+        dataset = self.root / "dataset"
+        dataset.mkdir()
+        for path in (self.first, self.second):
+            path.rename(dataset / path.name)
+        self.request["roi"] = {"x": 0, "y": 0, "width": 2, "height": 1}
+        self.write_request()
+        run = self.cli(
+            "photonicsai_orchestrator.offline_qc", str(self.request_path),
+            "--data-root", str(dataset),
+        )
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertEqual(run.stderr, b"")
+        packet = json.loads(run.stdout)
+        self.assertEqual(packet["status"], "awaiting_human_review")
+        expected = []
+        for frame in self.request["frames"]:
+            path = dataset / frame["path"]
+            expected.append({"path": str(path), **analyze_npy(
+                path, data_origin="test_fixture", source_record_ref=frame["source_record_ref"],
+                roi=(0, 0, 2, 1),
+            )})
+        self.assertEqual(packet["computed_output"]["analyst_report"]["frames"], expected)
+
     def assert_rejected_before_analysis(self, message, *options):
         stdout, stderr = io.StringIO(), io.StringIO()
         with patch.object(sys, "argv", ["offline_qc", str(self.request_path), *options]), \
@@ -81,6 +106,38 @@ class OfflineQCOrchestratorTests(unittest.TestCase):
         self.assertEqual(error.exception.code, 2)
         self.assertEqual(stdout.getvalue(), "")
         self.assertIn(message, stderr.getvalue())
+
+    def test_invalid_session_roi_is_rejected_before_analysis(self):
+        roi = {"x": 0, "y": 0, "width": 2, "height": 1}
+        for value, message in (
+            (None, "roi must be a JSON object"),
+            ({"x": 0, "y": 0, "width": 2}, "roi is missing required field 'height'"),
+            ({**roi, "extra": 1}, "roi has unrecognized field 'extra'"),
+            ({**roi, "x": True}, "roi.x must be an integer"),
+            ({**roi, "width": 2.0}, "roi.width must be an integer"),
+            ({**roi, "y": -1}, "roi origins must be nonnegative and sizes must be positive"),
+            ({**roi, "height": 0}, "roi origins must be nonnegative and sizes must be positive"),
+        ):
+            with self.subTest(roi=value):
+                self.request["roi"] = value
+                self.write_request()
+                self.assert_rejected_before_analysis(message)
+
+    def test_per_frame_roi_is_rejected_before_analysis(self):
+        self.request["roi"] = {"x": 0, "y": 0, "width": 2, "height": 1}
+        self.request["frames"][1]["roi"] = {"x": 1, "y": 0, "width": 1, "height": 1}
+        self.write_request()
+        self.assert_rejected_before_analysis("frames[1] has unrecognized field 'roi'")
+
+    def test_roi_exceeding_second_frame_produces_no_review_packet(self):
+        self.request["roi"] = {"x": 0, "y": 1, "width": 2, "height": 1}
+        self.write_request()
+        np.save(self.second, np.array([[1, 2]], dtype=np.uint8), allow_pickle=False)
+        run = self.cli("photonicsai_orchestrator.offline_qc", str(self.request_path))
+        self.assertEqual(run.returncode, 2)
+        self.assertEqual(run.stdout, b"")
+        self.assertIn(b"Analyst exited 2", run.stderr)
+        self.assertIn(b"fixture_b.npy: ROI extends beyond the saved frame", run.stderr)
 
     def test_separate_root_matches_direct_analyst_for_relative_and_absolute_frames(self):
         dataset = self.root / "dataset"

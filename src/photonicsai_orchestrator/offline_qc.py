@@ -72,7 +72,7 @@ def _load_request(filename, data_root):
         raise ValueError("request path must name a regular file")
     request = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_unique_fields)
     _fields(request, "request", "workflow_id", "operation", "scientist", "experimentalist",
-            "session_origin", "frames")
+            "session_origin", "frames", optional=("roi",))
     _text(request["workflow_id"], "workflow_id")
     if request["operation"] != "offline_frame_qc":
         raise ValueError("unsupported operation; expected 'offline_frame_qc'")
@@ -96,11 +96,23 @@ def _load_request(filename, data_root):
     frames = request["frames"]
     if not isinstance(frames, list) or not frames:
         raise ValueError("frames must be a nonempty list")
+
+    arguments = [origin]
+    if "roi" in request:
+        roi = request["roi"]
+        _fields(roi, "roi", "x", "y", "width", "height")
+        for key, value in roi.items():
+            if type(value) is not int:
+                raise ValueError(f"roi.{key} must be an integer")
+        if roi["x"] < 0 or roi["y"] < 0 or roi["width"] <= 0 or roi["height"] <= 0:
+            raise ValueError("roi origins must be nonnegative and sizes must be positive")
+        arguments.extend(("--roi", str(roi["x"]), str(roi["y"]),
+                          str(roi["width"]), str(roi["height"])))
+
     root = path.parent if data_root is None else _local_path(data_root, cwd, "data root")
     if not stat.S_ISDIR(_unlinked_mode(root, "data root")):
         raise ValueError("data root must name a directory")
 
-    arguments = [origin]
     for index, frame in enumerate(frames):
         label = f"frames[{index}]"
         _fields(frame, label, "path", optional=("source_record_ref",))

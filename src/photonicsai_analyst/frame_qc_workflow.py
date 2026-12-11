@@ -9,7 +9,7 @@ from .npy_analysis import analyze_npy
 def main() -> int:
     parser = argparse.ArgumentParser(
         description=__doc__,
-        usage="%(prog)s ORIGIN --frame PATH [SOURCE_RECORD_REF] [--frame ...]",
+        usage="%(prog)s ORIGIN [--roi X Y WIDTH HEIGHT] --frame PATH [SOURCE_RECORD_REF] [--frame ...]",
         allow_abbrev=False,
     )
     parser.add_argument("origin", choices=("test_fixture", "historical_measurement", "own_measurement"))
@@ -17,7 +17,14 @@ def main() -> int:
         "--frame", action="append", nargs="+", required=True, metavar="VALUE",
         help="local NPY path and its source-record reference (optional for test_fixture)",
     )
+    parser.add_argument(
+        "--roi", action="append", nargs=4, type=int, metavar=("X", "Y", "WIDTH", "HEIGHT"),
+        help="one optional rectangle in saved-frame coordinates for the entire session",
+    )
     args = parser.parse_args()
+    if args.roi and len(args.roi) > 1:
+        parser.error("--roi may be specified only once per session")
+    roi = args.roi[0] if args.roi else None
     fixture = args.origin == "test_fixture"
     frames = []
     for path, *references in args.frame:
@@ -27,6 +34,7 @@ def main() -> int:
             result = analyze_npy(
                 path, data_origin="test_fixture" if fixture else "real_measurement",
                 source_record_ref=references[0] if references else None,
+                roi=roi,
             )
         except (ValueError, OSError) as exc:
             parser.error(f"{path}: {exc}")
