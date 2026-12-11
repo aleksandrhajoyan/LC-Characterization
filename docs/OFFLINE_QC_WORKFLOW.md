@@ -139,3 +139,19 @@ sources and metrics. Source references are recorded as supplied, and file
 hashes identify the analyzed bytes. Fixture results exercise the software.
 An invalid request or failed analysis exits 2 with a stderr diagnostic and
 empty stdout.
+
+### Single-frame source-record review
+
+For a single-frame request, use this operator convention. Keep the completed
+first-frame record beside `request.json` and enter its exact filename in
+`frames[0].source_record_ref`. The CLI carries the reference as supplied and
+does not open the record.
+
+At human review, open the referenced record relative to `request.json`, even
+when `--data-root` selects a separate frame directory. Check that the saved
+frame filename in the record matches the filename in `path` for the frame in
+`computed_output.analyst_report.frames`. Compute the SHA-256 of that saved
+`.npy` and compare it with both the record's `Raw frame path / SHA-256` entry
+and the frame's `sha256` in the Analyst report. If the record cannot be
+located or any of the values disagree, leave the association unresolved
+until the discrepancy is corrected.

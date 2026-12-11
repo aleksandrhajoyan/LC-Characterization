@@ -55,3 +55,6 @@ Complete the following only after an authorized run.
 | Source-record reference | |
 | Acquisition outcome | |
 | Cleanup outcome | |
+
+For the Source-record reference field in a single-frame QC request, follow the
+[single-frame source-record review](OFFLINE_QC_WORKFLOW.md#single-frame-source-record-review) procedure.
