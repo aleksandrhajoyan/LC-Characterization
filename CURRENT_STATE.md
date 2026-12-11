@@ -1,8 +1,28 @@
 # Current State
 
-_Last updated: 2026-12-11 (C27C exposure comparison and shutter-unit finding)_
+_Last updated: 2026-12-11 (C29B supervised offline role trial and Architect handoff)_
 
 ## Current objective
+
+**C28C — published offline SLM pattern and first-frame form.** The
+[reproducible pattern generator](docs/SLM_TEST_PATTERN.md) and
+[blank first-frame record](docs/FIRST_FRAME_RECORD.md) are available. The
+verified full-size NPY identifies the prepared pattern bytes. Actual display
+state and optical registration remain to be recorded at the bench.
+
+**C29A — supervised role trial, verified on ALEX with a synthetic fixture.**
+One Codex context ran the [Scientist](docs/roles/SCIENTIST_OFFLINE_QC.md)
+and [Experimentalist](docs/roles/EXPERIMENTALIST_OFFLINE_QC.md) prompts in
+two sequential model passes, followed by one numerical `offline_qc` run.
+The packet preserved both role records verbatim. Code 255 occupied 2/6 ROI
+pixels and 3/24 full-frame pixels. The CLI exited 0 with status
+`awaiting_human_review`. This was fixture evidence. Physical measurement
+and runtime agent integration remain unestablished.
+
+**OPEN — handoff to PhotArch3 and PhotCod2.** The next engineering question
+is how the workflow handles missing evidence before analysis. The next
+experimental milestone is the first separately authorized own frame.
+Existing camera, bench, and isolation constraints apply.
 
 **LAB-REPORTED — C27A shutter units.** LAB's review of installed vendor
 sources found that `camera.shutter` forwards raw counts. Requested duration
