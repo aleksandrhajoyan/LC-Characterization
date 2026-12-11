@@ -60,7 +60,19 @@ before the Analyst starts. Use trusted local directories that stay stable
 through validation and analysis, since another process could otherwise
 replace a path component between checks.
 
-### Optional session region of interest
+### Analysis scope and session region of interest
+
+Set the optional top-level `analysis_scope` to `"full_frame"` for an
+intentional full-frame request, or to `"roi"` for a shared region of interest.
+The Scientist and Experimentalist text has no effect on scope. With
+`analysis_scope` omitted, a request without `roi` runs full-frame QC and a
+request with valid `roi` runs ROI QC. A `roi` field is invalid with
+`"full_frame"`. A supplied `roi` must be an object with valid coordinates.
+
+An otherwise valid `"roi"` request with the `roi` field absent exits 0 with
+status `needs_clarification`, `missing_field` set to `"roi"`, and a message
+asking for coordinates. The Analyst runs only after the operator supplies
+the rectangle and resubmits. Check `status` before reading computed metrics.
 
 Add one top-level `"roi": {"x": 2, "y": 1, "width": 3, "height": 2}` to the
 request to analyze the same rectangle in each frame. X counts columns and Y
@@ -69,8 +81,9 @@ nonnegative origins and positive dimensions. Per-frame ROI fields are
 rejected. A rectangle outside any saved frame rejects the entire session.
 A shared rectangle alone does not verify optical alignment across acquisitions.
 
-Continue the dataset example with two larger synthetic fixtures and a separate
-ROI request file:
+Continue the dataset example with two larger synthetic fixtures. Submit an
+explicit ROI request, then complete the clarification by adding the rectangle
+to the same request and rerunning the command.
 
 ```powershell
 @'
@@ -89,8 +102,12 @@ np.save(root / "fixture_a.npy", a, allow_pickle=False)
 np.save(root / "fixture_b.npy", b, allow_pickle=False)
 '@ | python -B - $qcDataRoot
 $qcRoiRequest = $qcRequest | ConvertFrom-Json
-$qcRoiRequest | Add-Member -NotePropertyName roi -NotePropertyValue @{x=2; y=1; width=3; height=2}
+$qcRoiRequest | Add-Member -NotePropertyName analysis_scope -NotePropertyValue 'roi'
 $qcRoiRequestPath = Join-Path $qcFixtureDir 'request_roi.json'
+[IO.File]::WriteAllText($qcRoiRequestPath, ($qcRoiRequest | ConvertTo-Json -Depth 6))
+python -B -m photonicsai_orchestrator.offline_qc $qcRoiRequestPath --data-root $qcDataRoot
+
+$qcRoiRequest | Add-Member -NotePropertyName roi -NotePropertyValue @{x=2; y=1; width=3; height=2}
 [IO.File]::WriteAllText($qcRoiRequestPath, ($qcRoiRequest | ConvertTo-Json -Depth 6))
 python -B -m photonicsai_orchestrator.offline_qc $qcRoiRequestPath --data-root $qcDataRoot
 ```
@@ -99,6 +116,10 @@ Within `computed_output.analyst_report.frames`, each frame has full-frame
 `metrics` and, when requested, `roi.x`, `roi.y` and `roi.metrics`. Each set
 of endpoint fractions uses the `pixel_count` in its own metrics. To call the
 Analyst session CLI directly, supply `--roi X Y WIDTH HEIGHT` once.
+The explicit ROI review packet also includes a top-level
+`interpretation_limit`. Saved-array coordinates define the pixel population
+for numerical QC. Identifying the physical first-order SLM image requires
+independent registration evidence.
 
 ### References and review
 
@@ -110,7 +131,7 @@ leading hyphen or NUL so they can be passed as values to the Analyst CLI.
 The other fields in the first request example are required. Unknown fields
 are rejected.
 
-The packet carries the original role text under `supplied_input` and the
+The review packet carries the original role text under `supplied_input` and the
 complete [frame-QC report](NPY_ANALYSIS.md#fixed-drive-session-frame-qc) under
 `computed_output.analyst_report`. Its status is `awaiting_human_review`.
 The reviewer evaluates the submitted criterion against the listed frame

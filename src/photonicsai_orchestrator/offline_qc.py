@@ -1,4 +1,4 @@
-"""Build one human review packet from an offline frame-QC request."""
+"""Build a review packet or request ROI coordinates for offline frame QC."""
 
 import argparse
 import json
@@ -72,7 +72,7 @@ def _load_request(filename, data_root):
         raise ValueError("request path must name a regular file")
     request = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_unique_fields)
     _fields(request, "request", "workflow_id", "operation", "scientist", "experimentalist",
-            "session_origin", "frames", optional=("roi",))
+            "session_origin", "frames", optional=("analysis_scope", "roi"))
     _text(request["workflow_id"], "workflow_id")
     if request["operation"] != "offline_frame_qc":
         raise ValueError("unsupported operation; expected 'offline_frame_qc'")
@@ -97,8 +97,13 @@ def _load_request(filename, data_root):
     if not isinstance(frames, list) or not frames:
         raise ValueError("frames must be a nonempty list")
 
+    scope = request.get("analysis_scope")
+    if "analysis_scope" in request and scope not in ("full_frame", "roi"):
+        raise ValueError("analysis_scope must be 'full_frame' or 'roi'")
     arguments = [origin]
     if "roi" in request:
+        if scope == "full_frame":
+            raise ValueError("analysis_scope 'full_frame' cannot be combined with a roi field")
         roi = request["roi"]
         _fields(roi, "roi", "x", "y", "width", "height")
         for key, value in roi.items():
@@ -135,6 +140,15 @@ def _load_request(filename, data_root):
 
 def _review_packet(filename, data_root):
     request, arguments = _load_request(filename, data_root)
+    explicit_roi = request.get("analysis_scope") == "roi"
+    if explicit_roi and "roi" not in request:
+        return {
+            "workflow_id": request["workflow_id"],
+            "operation": request["operation"],
+            "status": "needs_clarification",
+            "missing_field": "roi",
+            "message": "Provide x, y, width and height in saved-array coordinates.",
+        }
     result = subprocess.run(
         [sys.executable, "-B", "-m", "photonicsai_analyst.frame_qc_workflow", *arguments],
         capture_output=True, encoding="utf-8",
@@ -146,7 +160,7 @@ def _review_packet(filename, data_root):
     report = json.loads(result.stdout)
     if not isinstance(report, dict):
         raise ValueError("expected one JSON object from the Analyst")
-    return {
+    packet = {
         "workflow_id": request["workflow_id"],
         "operation": request["operation"],
         "status": "awaiting_human_review",
@@ -156,6 +170,12 @@ def _review_packet(filename, data_root):
         },
         "computed_output": {"analyst_report": report},
     }
+    if explicit_roi:
+        packet["interpretation_limit"] = (
+            "Saved-array coordinates define the pixel population for numerical QC. "
+            "Identifying the physical first-order SLM image requires independent registration evidence."
+        )
+    return packet
 
 
 def main():

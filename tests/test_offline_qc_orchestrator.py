@@ -14,7 +14,6 @@ from unittest.mock import patch
 
 import numpy as np
 
-from photonicsai_analyst.npy_analysis import analyze_npy
 from photonicsai_orchestrator import offline_qc
 
 
@@ -53,48 +52,88 @@ class OfflineQCOrchestratorTests(unittest.TestCase):
             cwd=self.root.parent, capture_output=True,
         )
 
-    def test_review_packet_matches_direct_analyst_from_another_directory(self):
+    def test_explicit_roi_without_coordinates_returns_clarification(self):
+        self.request["analysis_scope"] = "roi"
         self.write_request()
-        run = self.cli("photonicsai_orchestrator.offline_qc", str(self.request_path))
-        self.assertEqual(run.returncode, 0, run.stderr)
-        self.assertEqual(run.stderr, b"")
+        stdout, stderr = io.StringIO(), io.StringIO()
+        with patch.object(sys, "argv", ["offline_qc", str(self.request_path)]), \
+                patch.object(offline_qc.subprocess, "run") as analyst, \
+                redirect_stdout(stdout), redirect_stderr(stderr):
+            self.assertEqual(offline_qc.main(), 0)
+        analyst.assert_not_called()
+        self.assertEqual(stderr.getvalue(), "")
+        self.assertEqual(json.loads(stdout.getvalue()), {
+            "workflow_id": self.request["workflow_id"],
+            "operation": "offline_frame_qc",
+            "status": "needs_clarification",
+            "missing_field": "roi",
+            "message": "Provide x, y, width and height in saved-array coordinates.",
+        })
+
+    def test_review_packet_matches_direct_analyst_from_another_directory(self):
+        self.request["scientist"]["question"] = "What are the first-order SLM ROI metrics?"
         direct = self.cli(
             "photonicsai_analyst.frame_qc_workflow", "test_fixture",
             "--frame", str(self.first), "synthetic fixture A",
             "--frame", str(self.second), "synthetic fixture B",
         )
         self.assertEqual(direct.returncode, 0, direct.stderr)
-        self.assertEqual(json.loads(run.stdout), {
+        expected = {
             "workflow_id": self.request["workflow_id"],
             "operation": "offline_frame_qc",
             "status": "awaiting_human_review",
             "supplied_input": {role: self.request[role] for role in ("scientist", "experimentalist")},
             "computed_output": {"analyst_report": json.loads(direct.stdout)},
-        })
+        }
+        for scope_fields in ({}, {"analysis_scope": "full_frame"}):
+            with self.subTest(scope_fields=scope_fields), patch.dict(self.request, scope_fields):
+                self.write_request()
+                run = self.cli("photonicsai_orchestrator.offline_qc", str(self.request_path))
+                self.assertEqual(run.returncode, 0, run.stderr)
+                self.assertEqual(run.stderr, b"")
+                self.assertEqual(json.loads(run.stdout), expected)
 
-    def test_session_roi_matches_single_frame_analysis_for_ordered_dataset_frames(self):
+    def test_legacy_and_explicit_roi_match_direct_analyst_for_ordered_dataset_frames(self):
         dataset = self.root / "dataset"
         dataset.mkdir()
         for path in (self.first, self.second):
             path.rename(dataset / path.name)
         self.request["roi"] = {"x": 0, "y": 0, "width": 2, "height": 1}
-        self.write_request()
-        run = self.cli(
-            "photonicsai_orchestrator.offline_qc", str(self.request_path),
-            "--data-root", str(dataset),
+        self.request["experimentalist"]["known_limitations"].append("No optical registration evidence.")
+        direct = self.cli(
+            "photonicsai_analyst.frame_qc_workflow", "test_fixture", "--roi", "0", "0", "2", "1",
+            "--frame", str(dataset / self.first.name), "synthetic fixture A",
+            "--frame", str(dataset / self.second.name), "synthetic fixture B",
         )
-        self.assertEqual(run.returncode, 0, run.stderr)
-        self.assertEqual(run.stderr, b"")
-        packet = json.loads(run.stdout)
-        self.assertEqual(packet["status"], "awaiting_human_review")
-        expected = []
-        for frame in self.request["frames"]:
-            path = dataset / frame["path"]
-            expected.append({"path": str(path), **analyze_npy(
-                path, data_origin="test_fixture", source_record_ref=frame["source_record_ref"],
-                roi=(0, 0, 2, 1),
-            )})
-        self.assertEqual(packet["computed_output"]["analyst_report"]["frames"], expected)
+        self.assertEqual(direct.returncode, 0, direct.stderr)
+        report = json.loads(direct.stdout)
+        metrics = report["frames"][0]["roi"]["metrics"]
+        self.assertEqual(metrics["pixel_count"], 2)
+        self.assertEqual(metrics["zero_code_fraction"], 0.5)
+        self.assertEqual(metrics["maximum_code_fraction"], 0.5)
+        expected = {
+            "workflow_id": self.request["workflow_id"],
+            "operation": "offline_frame_qc",
+            "status": "awaiting_human_review",
+            "supplied_input": {role: self.request[role] for role in ("scientist", "experimentalist")},
+            "computed_output": {"analyst_report": report},
+        }
+        for scope_fields in ({}, {"analysis_scope": "roi"}):
+            with self.subTest(scope_fields=scope_fields), patch.dict(self.request, scope_fields):
+                self.write_request()
+                run = self.cli(
+                    "photonicsai_orchestrator.offline_qc", str(self.request_path),
+                    "--data-root", str(dataset),
+                )
+                self.assertEqual(run.returncode, 0, run.stderr)
+                self.assertEqual(run.stderr, b"")
+                if scope_fields:
+                    expected["interpretation_limit"] = (
+                        "Saved-array coordinates define the pixel population for numerical QC. "
+                        "Identifying the physical first-order SLM image requires independent "
+                        "registration evidence."
+                    )
+                self.assertEqual(json.loads(run.stdout), expected)
 
     def assert_rejected_before_analysis(self, message, *options):
         stdout, stderr = io.StringIO(), io.StringIO()
@@ -107,9 +146,38 @@ class OfflineQCOrchestratorTests(unittest.TestCase):
         self.assertEqual(stdout.getvalue(), "")
         self.assertIn(message, stderr.getvalue())
 
+    def test_incomplete_explicit_roi_still_validates_schema_provenance_and_paths(self):
+        self.request["analysis_scope"] = "roi"
+        self.request["session_origin"] = "historical_measurement"
+        frame = self.request["frames"][0]
+        for record, changes, message in (
+            (self.request, {"approval": True}, "unrecognized field 'approval'"),
+            (frame, {"source_record_ref": None}, "frames[0].source_record_ref"),
+            (frame, {"path": "../outside.npy"}, "cannot contain parent traversal"),
+            (frame, {"path": "missing.npy"}, "frames[0].path"),
+        ):
+            with self.subTest(changes=changes), patch.dict(record, changes):
+                self.write_request()
+                self.assert_rejected_before_analysis(message)
+
+    def test_invalid_analysis_scope_is_rejected_before_analysis(self):
+        for scope in (None, "", "ROI", "auto", True, [], {}):
+            with self.subTest(scope=scope):
+                self.request["analysis_scope"] = scope
+                self.write_request()
+                self.assert_rejected_before_analysis("analysis_scope must be 'full_frame' or 'roi'")
+
+    def test_explicit_full_frame_with_roi_is_rejected_before_analysis(self):
+        self.request["analysis_scope"] = "full_frame"
+        for roi in (None, {"x": 0, "y": 0, "width": 2, "height": 1}):
+            with self.subTest(roi=roi):
+                self.request["roi"] = roi
+                self.write_request()
+                self.assert_rejected_before_analysis("'full_frame' cannot be combined with a roi field")
+
     def test_invalid_session_roi_is_rejected_before_analysis(self):
         roi = {"x": 0, "y": 0, "width": 2, "height": 1}
-        for value, message in (
+        invalid_rois = (
             (None, "roi must be a JSON object"),
             ({"x": 0, "y": 0, "width": 2}, "roi is missing required field 'height'"),
             ({**roi, "extra": 1}, "roi has unrecognized field 'extra'"),
@@ -117,11 +185,13 @@ class OfflineQCOrchestratorTests(unittest.TestCase):
             ({**roi, "width": 2.0}, "roi.width must be an integer"),
             ({**roi, "y": -1}, "roi origins must be nonnegative and sizes must be positive"),
             ({**roi, "height": 0}, "roi origins must be nonnegative and sizes must be positive"),
-        ):
-            with self.subTest(roi=value):
-                self.request["roi"] = value
-                self.write_request()
-                self.assert_rejected_before_analysis(message)
+        )
+        for scope_fields in ({}, {"analysis_scope": "roi"}):
+            for value, message in invalid_rois:
+                with self.subTest(scope_fields=scope_fields, roi=value), \
+                        patch.dict(self.request, {**scope_fields, "roi": value}):
+                    self.write_request()
+                    self.assert_rejected_before_analysis(message)
 
     def test_per_frame_roi_is_rejected_before_analysis(self):
         self.request["roi"] = {"x": 0, "y": 0, "width": 2, "height": 1}
