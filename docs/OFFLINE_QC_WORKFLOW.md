@@ -155,3 +155,36 @@ frame filename in the record matches the filename in `path` for the frame in
 and the frame's `sha256` in the Analyst report. If the record cannot be
 located or any of the values disagree, leave the association unresolved
 until the discrepancy is corrected.
+
+### Static visual review of one saved Mono8 frame
+
+Continue the larger synthetic ROI example above. Capture the existing JSON
+packet and select fixture A, the first entry in
+`computed_output.analyst_report.frames`. Open the resulting HTML in a local
+browser. It contains both images and requires no network access.
+
+```powershell
+$qcPacketPath = Join-Path $qcFixtureDir 'review_packet.json'
+$qcPacket = python -B -m photonicsai_orchestrator.offline_qc $qcRoiRequestPath --data-root $qcDataRoot
+if ($LASTEXITCODE -ne 0) { throw 'Offline QC failed' }
+[IO.File]::WriteAllLines($qcPacketPath, [string[]]$qcPacket, [Text.UTF8Encoding]::new($false))
+$qcFramePath = Join-Path $qcDataRoot 'fixture_a.npy'
+$qcVisualPath = Join-Path $qcFixtureDir 'fixture_a_review.html'
+python -B -m photonicsai_orchestrator.offline_qc_visual $qcPacketPath $qcFramePath --frame-number 1 --output $qcVisualPath
+if ($LASTEXITCODE -ne 0) { throw 'Visual review failed' }
+Invoke-Item -LiteralPath $qcVisualPath
+```
+
+For another saved frame, supply its local `.npy` path, the corresponding
+one-based Analyst entry number, and a new `.html` output path. The renderer
+checks the packet status and verifies the selected file against that entry's
+SHA-256 before decoding the same bytes. A hash mismatch or
+`needs_clarification` packet exits 2 with a diagnostic and creates no report.
+Use an existing output directory. Existing files are protected from overwrite.
+
+Fixture A has 3/24 pixels at code 255 in the full frame (the entire saved
+array) and 2/6 in the saved-array ROI at x=2, y=1, width=3, height=2. A
+full-frame-only packet displays without an outline or ROI statistics.
+The top-left saved pixel is (0, 0). Sensor acquisition-window offset and
+optical first-order registration require independent observations.
+Approximately 5% at code 255 is mentor-reported tuning context only.
