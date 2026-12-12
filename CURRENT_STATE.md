@@ -1,6 +1,6 @@
 # Current State
 
-_Last updated: 2026-12-12 (C33B handoff through the C33A trial)_
+_Last updated: 2026-12-12 (C36C first accepted live Scientist trial)_
 
 ## Current objective
 
@@ -57,6 +57,21 @@ The packet carried these role records under `supplied_input`.
   }
 }
 ```
+
+**OPERATOR-REPORTED — C36C first accepted live Scientist trial (2026-12-12).**
+In C36B-API, both calls completed and selection returned
+`camera-shutter-interpretation`. The published validator rejected the final
+Markdown-fenced reply. In C36B-R1, the temporary adapter requested strict
+JSON schemas for both calls. Both returned HTTP 200 with
+`gpt-4.1-mini-2025-04-14`. The published workflow loaded the
+Experimentalist-owned C27A excerpt and accepted the two-field Scientist
+record. The reported outcome was `completed`.
+
+The input was synthetic (`shutter_raw=8000`). Its requested exposure duration
+in physical time units remains unknown without a camera- and mode-specific
+conversion factor and unit. This was one successful live Scientist trial
+through a temporary adapter. The three-role runtime and first own
+acquisition remain open.
 
 **Immediate handoff.** Alex will see Nikita on 14 December. The first own
 frame remains pending and requires separate authorization. Existing camera,
