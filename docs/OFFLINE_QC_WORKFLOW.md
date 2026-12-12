@@ -188,3 +188,31 @@ full-frame-only packet displays without an outline or ROI statistics.
 The top-left saved pixel is (0, 0). Sensor acquisition-window offset and
 optical first-order registration require independent observations.
 Approximately 5% at code 255 is mentor-reported tuning context only.
+
+### C38A Responses API trial on synthetic fixture A
+
+For an authorized live trial, open PowerShell in the checkout's `src`
+directory with the existing Python and NumPy environment and
+`OPENAI_API_KEY` available in the terminal. Run this single command. It
+sends up to three requests to the Responses API using `gpt-4.1-mini`.
+
+```powershell
+python -B -m photonicsai_orchestrator.offline_qc_responses --live --output-dir (Join-Path ([IO.Path]::GetTempPath()) 'photonicsai-qc-runs')
+```
+
+Replace `--output-dir` with the path where you want to keep the evidence.
+Each invocation creates a fresh `run-*` directory and prints the contents
+of `stage_report.json`, including the run path and stage outcomes. The
+directory retains `fixture_a.npy` and the stage report on an HTTP or role
+validation failure. A successful run also saves `review_packet.json`
+with status `awaiting_human_review`. Compare the Analyst's frame SHA-256
+with the saved fixture and check for code 255 in 2/6 ROI pixels and 3/24
+full-frame pixels.
+
+`--help` and invocations missing `--live` make zero HTTP requests. The
+command exits 1 after an unsuccessful trial and 2 for command or setup
+errors. The scripted replay remains available from the same directory.
+
+```powershell
+python -B -m photonicsai_orchestrator.offline_qc_handoff --scripted-c33a
+```

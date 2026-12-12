@@ -58,9 +58,25 @@ def run_handoff(
         return offline_qc._review_packet(str(request_path), str(data_root))
 
 
-def _scripted_c33a() -> dict:
+def _save_fixture_a(directory: Path, workflow_id: str) -> dict:
+    """Save the documented synthetic Mono8 array and return its operator facts."""
     import numpy as np
 
+    pixels = np.full((4, 6), 10, dtype=np.uint8)
+    pixels[0, 0] = pixels[1, 2] = 0
+    pixels[1, 3] = pixels[2, 4] = pixels[3, 5] = 255
+    frame = "fixture_a.npy"
+    np.save(directory / frame, pixels, allow_pickle=False)
+    return {
+        "workflow_id": workflow_id,
+        "session_origin": "test_fixture",
+        "frames": [{"path": frame, "source_record_ref": "synthetic fixture A"}],
+        "analysis_scope": "roi",
+        "roi": {"x": 2, "y": 1, "width": 3, "height": 2},
+    }
+
+
+def _scripted_c33a() -> dict:
     scientist_replies = iter((
         {"topic_id": "saved-array-roi-registration"},
         {
@@ -95,20 +111,8 @@ def _scripted_c33a() -> dict:
             ],
         })
 
-    # Fixture A from docs/OFFLINE_QC_WORKFLOW.md.
-    pixels = np.full((4, 6), 10, dtype=np.uint8)
-    pixels[0, 0] = pixels[1, 2] = 0
-    pixels[1, 3] = pixels[2, 4] = pixels[3, 5] = 255
-    frame = "fixture_a.npy"
-    operator_facts = {
-        "workflow_id": "scripted-c33a",
-        "session_origin": "test_fixture",
-        "frames": [{"path": frame, "source_record_ref": "synthetic fixture A"}],
-        "analysis_scope": "roi",
-        "roi": {"x": 2, "y": 1, "width": 3, "height": 2},
-    }
     with tempfile.TemporaryDirectory(prefix="offline-qc-c33a-") as directory:
-        np.save(Path(directory) / frame, pixels, allow_pickle=False)
+        operator_facts = _save_fixture_a(Path(directory), "scripted-c33a")
         return run_handoff(
             "How should we review maximum-code occupancy for the first-order SLM image?",
             "Synthetic fixture A is a saved Mono8 array with an operator-supplied rectangle at "
