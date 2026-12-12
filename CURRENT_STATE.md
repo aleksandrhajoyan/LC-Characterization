@@ -1,6 +1,6 @@
 # Current State
 
-_Last updated: 2026-12-11 (C29B supervised offline role trial and Architect handoff)_
+_Last updated: 2026-12-12 (C33B handoff through the C33A trial)_
 
 ## Current objective
 
@@ -19,10 +19,49 @@ pixels and 3/24 full-frame pixels. The CLI exited 0 with status
 `awaiting_human_review`. This was fixture evidence. Physical measurement
 and runtime agent integration remain unestablished.
 
-**OPEN — handoff to PhotArch3 and PhotCod2.** The next engineering question
-is how the workflow handles missing evidence before analysis. The next
-experimental milestone is the first separately authorized own frame.
-Existing camera, bench, and isolation constraints apply.
+**Published offline review workflow.** C30B returns `needs_clarification`
+before starting the Analyst when an explicit ROI request omits its rectangle.
+C31C documents the operator's single-frame check of the referenced record,
+saved filename, and SHA-256 against the Analyst frame entry. C32B publishes
+the static Mono8 report for a hash-verified saved array, with grayscale,
+endpoint colors, and a saved-array ROI outline when present.
+[Offline QC workflow](docs/OFFLINE_QC_WORKFLOW.md)
+
+**C33A — supervised handoff in two fresh Codex contexts.** The coordinator
+transferred the Scientist's verbatim record to the Experimentalist and
+inserted both records unchanged into the explicit-ROI request. The
+Experimentalist received the optical registration gap in both the Scientist
+record and the operator's facts. The published `offline_qc` workflow invoked
+the existing numerical Analyst CLI. For synthetic fixture A
+(`session_origin=test_fixture`), code 255 occupied 2/6 pixels in the saved-array
+ROI (x=2, y=1, width=3, height=2) and 3/24 in the full saved array. The CLI
+exited 0 with status `awaiting_human_review`. This trial verified a
+coordinator-mediated handoff on synthetic data. Optical registration remains
+open.
+
+The packet carried these role records under `supplied_input`.
+
+```json
+{
+  "scientist": {
+    "question": "What fraction of all pixels inside the operator-supplied saved-array rectangle have stored code 255, the maximum for Mono8? For context, what fraction of all pixels in the full frame have stored code 255?",
+    "review_criterion": "Use the synthetic fixture to assess the software's numerical QC for the rectangle and full frame. Identifying the rectangle as the first-order SLM image requires independent optical registration, which was unavailable."
+  },
+  "experimentalist": {
+    "data_description": "Synthetic fixture A supplies saved Mono8 frame data and an operator-defined numerical rectangle in the saved array. The rectangle and full frame are inputs for offline numerical QC.",
+    "known_limitations": [
+      "No acquisition evidence was supplied to establish how a physical frame was captured.",
+      "No optical registration evidence was supplied to establish that the saved-array rectangle contains the first-order SLM image.",
+      "No SLM display-state record was supplied to establish what pattern was displayed during a physical acquisition."
+    ]
+  }
+}
+```
+
+**Immediate handoff.** Alex will see Nikita on 14 December. The first own
+frame remains pending and requires separate authorization. Existing camera,
+bench, and isolation constraints apply. The project deadline is the end of
+December, with the exact day unspecified.
 
 **LAB-REPORTED — C27A shutter units.** LAB's review of installed vendor
 sources found that `camera.shutter` forwards raw counts. Requested duration
