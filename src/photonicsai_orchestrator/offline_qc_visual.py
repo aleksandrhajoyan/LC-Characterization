@@ -87,16 +87,18 @@ def _png_chunk(kind, payload):
     return struct.pack(">I", len(payload)) + kind + payload + struct.pack(">I", zlib.crc32(kind + payload))
 
 
-def _png_data_urls(image):
+def _png_data_urls(image, *, include_endpoints=True):
     height, width = image.shape
     # PNG filter 0 leaves each row's stored codes unchanged.
     scanlines = np.empty((height, width + 1), dtype=np.uint8)
     scanlines[:, 0] = 0
     scanlines[:, 1:] = image
     image_data = _png_chunk(b"IDAT", zlib.compress(scanlines))
-    palette = [bytes.fromhex(color[1:]) for color in ENDPOINT_COLORS]
-    palette_chunk = _png_chunk(b"PLTE", palette[0] + palette[1] * 254 + palette[2])
-    for color_type, colors in ((0, b""), (3, palette_chunk)):
+    encodings = [(0, b"")]
+    if include_endpoints:
+        palette = [bytes.fromhex(color[1:]) for color in ENDPOINT_COLORS]
+        encodings.append((3, _png_chunk(b"PLTE", palette[0] + palette[1] * 254 + palette[2])))
+    for color_type, colors in encodings:
         header = struct.pack(">IIBBBBB", width, height, 8, color_type, 0, 0, 0)
         png = b"\x89PNG\r\n\x1a\n" + _png_chunk(b"IHDR", header) + colors + image_data + _png_chunk(b"IEND", b"")
         yield "data:image/png;base64," + base64.b64encode(png).decode("ascii")
@@ -105,7 +107,7 @@ def _png_data_urls(image):
 def _render(image, filename, origin, digest, frame):
     height, width = image.shape
     rows = _stats_row(frame["metrics"], "Full frame (entire saved array)", width, height)
-    outline = roi_caption = ""
+    outline = roi_caption = roi_detail = ""
     if "roi" in frame:
         roi = frame["roi"]
         x, y = roi["x"], roi["y"]
@@ -119,6 +121,17 @@ def _render(image, filename, origin, digest, frame):
             f'top:{100*y/height}%;width:{100*w/width}%;height:{100*h/height}%"></span>'
         )
         roi_caption = f'<p><span class="roi-key"></span> Saved-array ROI (x={x}, y={y}, width={w}, height={h})</p>'
+        detail_image, = _png_data_urls(image[y:y + h, x:x + w], include_endpoints=False)
+        detail_width = min(800, max(1, 480 * w / h))
+        roi_detail = f"""  <div class="views">
+    <figure class="roi-detail">
+      <figcaption><h2>Saved-array ROI detail</h2>Fixed scale 0–255 (black to white)</figcaption>
+      <div class="raster" style="max-width: {detail_width:.12g}px">
+        <img src="{detail_image}" width="{w}" height="{h}" alt="Grayscale pixels from the saved-array ROI">
+      </div>
+    </figure>
+  </div>
+"""
     grayscale, endpoints = _png_data_urls(image)
     legend = "".join(
         f'<li><span class="swatch" style="background:{color}"></span>{label}</li>'
@@ -169,7 +182,7 @@ def _render(image, filename, origin, digest, frame):
       <ul class="legend" aria-label="Endpoint color legend">{legend}</ul>
     </figure>
   </div>
-  <section aria-labelledby="stats">
+{roi_detail}  <section aria-labelledby="stats">
     <h2 id="stats">Analyst endpoint statistics</h2>
     <table>
       <thead><tr><th scope="col">Pixel population</th><th scope="col">Code 0</th><th scope="col">Code 255</th></tr></thead>

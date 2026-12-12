@@ -1,15 +1,19 @@
 """Exercise the visual review CLI with packets from the actual offline workflow."""
 
+import base64
 from contextlib import contextmanager, redirect_stderr
 import io
 import json
 from pathlib import Path
+import re
+import struct
 import subprocess
 import sys
 import tempfile
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
+import zlib
 
 import numpy as np
 
@@ -61,13 +65,38 @@ class OfflineVisualReviewTests(unittest.TestCase):
                          "x=2, y=1, width=3, height=2", "Fixed scale 0–255", "Codes 1–254"):
             self.assertIn(expected, page)
 
-    def test_full_frame_only_has_no_outline(self):
+    def test_roi_detail_contains_exact_saved_array_pixels(self):
+        image = np.arange(10, 40, dtype=np.uint8).reshape(5, 6)
+        np.save(self.frame, image, allow_pickle=False)
+        self.make_packet(analysis_scope="roi", roi={"x": 2, "y": 1, "width": 3, "height": 2})
+        result = self.render()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        page = self.output.read_text(encoding="utf-8")
+        images = re.findall(r'<img src="data:image/png;base64,([^"]+)"', page)
+        self.assertEqual(len(images), 3)
+        self.assertIn("Saved-array ROI detail", page)
+        detail = base64.b64decode(images[2])
+        self.assertEqual(detail[:8], b"\x89PNG\r\n\x1a\n")
+        self.assertEqual(struct.unpack_from(">IIBBBBB", detail, 16), (3, 2, 8, 0, 0, 0, 0))
+
+        offset = 8
+        compressed = bytearray()
+        while offset < len(detail):
+            length, kind = struct.unpack_from(">I4s", detail, offset)
+            if kind == b"IDAT":
+                compressed.extend(detail[offset + 8:offset + 8 + length])
+            offset += 12 + length
+        self.assertEqual(zlib.decompress(compressed), bytes((0, 18, 19, 20, 0, 24, 25, 26)))
+
+    def test_full_frame_only_has_no_outline_or_detail(self):
         self.make_packet(analysis_scope="full_frame")
         result = self.render()
         self.assertEqual(result.returncode, 0, result.stderr)
         page = self.output.read_text(encoding="utf-8")
         self.assertIn("3/24 (12.5%)", page)
         self.assertNotIn('class="roi-outline"', page)
+        self.assertNotIn("Saved-array ROI detail", page)
+        self.assertEqual(page.count('<img src="data:image/png;base64,'), 2)
 
     def test_selected_bytes_must_match_the_packet_entry(self):
         self.make_packet()

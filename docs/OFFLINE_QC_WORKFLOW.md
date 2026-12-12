@@ -160,8 +160,11 @@ until the discrepancy is corrected.
 
 Continue the larger synthetic ROI example above. Capture the existing JSON
 packet and select fixture A, the first entry in
-`computed_output.analyst_report.frames`. Open the resulting HTML in a local
-browser. It contains both images and requires no network access.
+`computed_output.analyst_report.frames`. Open the resulting self-contained
+HTML in a local browser to see the grayscale and endpoint overviews. When
+the packet includes an ROI, the **Saved-array ROI detail** shows the exact
+crop from the hash-verified frame at a larger scale, with the same fixed
+0–255 grayscale and aspect ratio.
 
 ```powershell
 $qcPacketPath = Join-Path $qcFixtureDir 'review_packet.json'
@@ -184,7 +187,8 @@ Use an existing output directory. Existing files are protected from overwrite.
 
 Fixture A has 3/24 pixels at code 255 in the full frame (the entire saved
 array) and 2/6 in the saved-array ROI at x=2, y=1, width=3, height=2. A
-full-frame-only packet displays without an outline or ROI statistics.
+full-frame-only packet displays without an outline, detail view, or ROI
+statistics.
 The top-left saved pixel is (0, 0). Sensor acquisition-window offset and
 optical first-order registration require independent observations.
 Approximately 5% at code 255 is mentor-reported tuning context only.
