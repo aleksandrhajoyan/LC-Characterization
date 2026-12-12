@@ -1,6 +1,6 @@
 # Current State
 
-_Last updated: 2026-12-12 (C36C first accepted live Scientist trial)_
+_Last updated: 2026-12-12 (C38B first live Scientist-to-Experimentalist QC handoff)_
 
 ## Current objective
 
@@ -72,6 +72,28 @@ in physical time units remains unknown without a camera- and mode-specific
 conversion factor and unit. This was one successful live Scientist trial
 through a temporary adapter. The three-role runtime and first own
 acquisition remain open.
+
+**C38B — first live Scientist-to-Experimentalist QC handoff (2026-12-12).**
+The operator ran synthetic fixture A (`session_origin=test_fixture`) through
+the published C37B `run_handoff()` with the temporary C38A Responses API
+adapter. Topic selection, Scientist, and Experimentalist each completed with
+HTTP 200 using `gpt-4.1-mini-2025-04-14`. Selection returned
+`saved-array-roi-registration`. Both accepted role records matched the
+packet's `supplied_input` as parsed JSON.
+
+- **Scientist.** Asked what fraction of pixels in the saved-array ROI
+  (x=2, y=1, width=3, height=2) have the maximum stored code. The criterion
+  limits the result to that rectangle because independent evidence linking
+  it to the first-order SLM image was unavailable.
+- **Experimentalist.** Described the saved Mono8 array and its rectangle.
+  The limitations record missing acquisition and display-state evidence,
+  missing optical registration and spatial calibration, and the resulting
+  restriction to saved-array coordinates.
+
+The deterministic local Analyst reported 2/6 ROI pixels at code 255 and
+3/24 full-frame pixels at code 255 for context. The review packet reached
+`awaiting_human_review`. Optical registration and the first own acquisition
+remain open.
 
 **Immediate handoff.** Alex will see Nikita on 14 December. The first own
 frame remains pending and requires separate authorization. Existing camera,
