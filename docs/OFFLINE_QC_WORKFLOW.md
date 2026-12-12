@@ -189,6 +189,23 @@ The top-left saved pixel is (0, 0). Sensor acquisition-window offset and
 optical first-order registration require independent observations.
 Approximately 5% at code 255 is mentor-reported tuning context only.
 
+### Record a human decision for one saved packet
+
+After inspecting an `awaiting_human_review` packet, save a separate review
+record with `--decision accept` or `--decision request_revision`. Supply a
+nonblank `--rationale` describing the conclusion you accept or the correction
+you request. This test example uses the saved synthetic ROI packet above.
+
+```powershell
+python -B -m photonicsai_orchestrator.offline_qc_review $qcPacketPath --decision accept --rationale '[TEST ONLY] Accept the numerical saved-array ROI result of 2/6 pixels at code 255. First-order optical registration remains unresolved.' --output (Join-Path $qcFixtureDir 'human_review.json')
+```
+
+Choose a new output path in an existing local directory. The record stores
+the workflow ID, SHA-256 of the exact packet bytes, decision and rationale.
+The decision applies only to review of that packet. The CLI preserves the
+packet and any existing output. An invalid packet or failed write exits 2
+with a diagnostic on stderr.
+
 ### C38A Responses API trial on synthetic fixture A
 
 For an authorized live trial, open PowerShell in the checkout's `src`
